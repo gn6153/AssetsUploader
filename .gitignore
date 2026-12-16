@@ -1,0 +1,65 @@
+# Windows distributions, build output, and generated bundles
+/build/
+/dist/
+/release/
+*.exe
+*.dll
+*.msi
+*.zip
+*.7z
+*.rar
+
+# Python environments, caches, and test output
+__pycache__/
+*.py[cod]
+.venv*/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage*
+htmlcov/
+*.egg-info/
+
+# Local connection settings, layouts, credentials, and reports
+/.local/
+/local_test/
+/internal/
+/docs/private/
+/tests/private/
+/artifacts/
+/captures/
+/logs/
+/reports/
+/output/
+*.local.json
+*.local.txt
+settings.json
+credentials*.json
+secrets*.json
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12
+*.kdbx
+*.sqlite*
+*.db
+*.log
+*.bak
+*.tmp
+
+# Captures of a running app can contain real shares and user paths
+/docs/AssetsUploader-*.png
+
+# Local tools and editor metadata
+/.agents/
+/.aws/
+/.codex/
+/.idea/
+/.vscode/
+Thumbs.db
+desktop.ini
+.DS_Store

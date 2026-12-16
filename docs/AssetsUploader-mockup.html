@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssetsUploader · UI 시안</title>
+<style>
+  :root { color-scheme: dark; --ink: #f5f8fc; --muted: #a9b8c7; --line: #263648; --paper: #0e1822; --wash: #070f1a; --inset: #0a141e; --hover: #162231; --control: #66788c; --brand: #d42a3e; --focus: #5fd3ee; --ok: #8fe3a0; --amber: #f0a95a; --error: #ff7b7b; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--wash); color: var(--ink); font: 14px/1.5 'Noto Sans KR', Pretendard, 'Malgun Gothic', 'Segoe UI', sans-serif; }
+  button, select, input, textarea { font: inherit; }
+  button, select, input:not([type=checkbox]), textarea { min-height: 30px; border: 1px solid var(--control); border-radius: 5px; background: var(--inset); color: var(--ink); }
+  button { cursor: pointer; padding: 0 9px; font-weight: 600; white-space: nowrap; background: #1b2a39; }
+  button:hover:not(:disabled) { background: #304960; }
+  button:active:not(:disabled) { background: #23384d; }
+  button:disabled { cursor: default; background: #172330; border-color: #314152; color: #8798aa; }
+  button.primary:not(:disabled) { background: #c5283e; color: var(--ink); border-color: #c5283e; }
+  button.primary:hover:not(:disabled) { background: #d62f44; }
+  button.primary:active:not(:disabled) { background: #a92334; }
+  button.quiet:not(:disabled) { border-color: transparent; background: transparent; color: var(--ink); }
+  button.quiet:hover:not(:disabled) { background: #23384d; }
+  button.quiet:active:not(:disabled) { background: #192b3d; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  input[type=checkbox] { appearance: none; display: inline-grid; place-items: center; width: 16px; height: 16px; margin: 0; vertical-align: middle; border: 1px solid var(--control); border-radius: 3px; background: var(--inset); cursor: pointer; }
+  input[type=checkbox]:hover:not(:disabled) { border-color: #8db8d0; background: #1b3043; }
+  input[type=checkbox]:checked { border-color: var(--brand); background: var(--brand); }
+  input[type=checkbox]:checked:hover:not(:disabled) { border-color: #f57280; background: #e43f51; }
+  input[type=checkbox]:checked::after { content: ''; width: 8px; height: 4px; margin-top: -2px; border: solid white; border-width: 0 0 2px 2px; rotate: -45deg; }
+  input[type=checkbox]:indeterminate { border-color: #eb7180; background: #82434e; }
+  input[type=checkbox]:indeterminate::after { content: ''; width: 8px; height: 2px; background: white; }
+  input[type=checkbox]:disabled { cursor: default; opacity: .45; }
+  h1, h2, h3, p { margin: 0; }
+  h2 { font-size: 19px; letter-spacing: -.025em; }
+  h3 { font-size: 14px; }
+  .top { background: var(--inset); border-bottom: 1px solid var(--line); }
+  .top-inner, main { max-width: 1460px; margin: auto; padding-inline: clamp(18px, 4vw, 60px); }
+  .top-inner { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; gap: 11px; align-items: center; }
+  .brand-mark { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 5px; background: var(--brand); color: white; font: 800 17px/1 'Segoe UI', sans-serif; }
+  .brand h1 { font-size: 18px; letter-spacing: -.025em; }
+  .preview { color: var(--muted); font-size: 12px; }
+  main { padding-block: 18px 24px; }
+  .paths, .pane, .actionbar, .transfer-queue { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; }
+  .paths { display: grid; grid-template-columns: 138px minmax(160px, .75fr) minmax(380px, 1.7fr); gap: 0; margin-bottom: 14px; padding-block: 13px; }
+  .path-field { min-width: 0; padding-inline: 18px; }
+  .path-field + .path-field { border-left: 1px solid var(--line); }
+  .field-label { display: block; margin-bottom: 5px; text-transform: none; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .path { font-family: Consolas, 'Malgun Gothic', monospace; overflow-wrap: anywhere; }
+  .path-value { min-height: 38px; display: flex; align-items: center; }
+  select, .search, .target-input { padding: 0 10px; width: 100%; }
+  select { --chevron: #a9bacb; appearance: none; padding-right: 29px; background-image: linear-gradient(45deg, transparent 44%, var(--chevron) 45% 66%, transparent 67%), linear-gradient(135deg, transparent 33%, var(--chevron) 34% 55%, transparent 56%); background-position: calc(100% - 17px) center, calc(100% - 12px) center; background-size: 5px 6px; background-repeat: no-repeat; }
+  select:hover:not(:disabled) { --chevron: #d7efff; background-color: #142638; }
+  select:active { --chevron: #81d5ed; }
+  .path-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
+  .path-options { display: flex; align-items: center; gap: 9px; margin-top: 7px; }
+  .path-options select { width: min(100%, 250px); min-height: 29px; font-size: 12px; }
+  .path-feedback { color: var(--muted); font-size: 12px; }
+  .path-feedback.error { color: var(--error); }
+  .work { display: grid; grid-template-columns: .92fr 1.08fr; gap: 14px; }
+  .pane { min-width: 0; min-height: 328px; }
+  .pane-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 13px 15px 9px; min-height: 53px; flex-wrap: wrap; }
+  .list-actions { display: flex; gap: 5px; }
+  .section-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .refresh-status { color: var(--muted); font-size: 12px; }
+  .controls { display: grid; grid-template-columns: minmax(85px, 115px) minmax(85px, 1fr) auto; gap: 8px; padding: 0 18px 13px; }
+  .filters { display: flex; min-height: 51px; gap: 5px; padding: 0 18px 13px; flex-wrap: wrap; }
+  .filter { min-height: 30px; padding: 0 10px; border-radius: 5px; color: var(--muted); }
+  .filter[aria-pressed=true] { background: #112b3a; color: var(--focus); border-color: #408198; }
+  .filter[aria-pressed=true]:hover { background: #23465d; }
+  .filter[aria-pressed=true]:active { background: #19374c; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; background: #1d2733; color: #c0d9e9; font: 600 12px/1.5 Consolas, monospace; }
+  .count { margin-left: 6px; color: var(--focus); font-variant-numeric: tabular-nums; }
+  .table-wrap { overflow: auto; }
+  .table-wrap::-webkit-scrollbar { width: 12px; height: 12px; }
+  .table-wrap::-webkit-scrollbar-track { background: var(--inset); }
+  .table-wrap::-webkit-scrollbar-thumb { background: #425770; border: 2px solid var(--inset); border-radius: 5px; }
+  .table-wrap::-webkit-scrollbar-thumb:hover { background: #657f9a; }
+  .table-wrap::-webkit-scrollbar-thumb:active { background: #8cb5d0; }
+  .pane .table-wrap { max-height: 290px; }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th { background: var(--inset); color: var(--muted); font-size: 12px; white-space: nowrap; }
+  td, th { padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  td:first-child, th:first-child { padding-left: 18px; }
+  td:last-child, th:last-child { padding-right: 18px; }
+  tbody tr { height: 37px; }
+  tr.selected { background: #2a1416; }
+  tbody tr:hover { background: #17283a; }
+  tbody tr.selected:hover { background: #3b232d; }
+  .check { width: 47px; }
+  .asset-state { font-size: 12px; white-space: nowrap; }
+  .empty { padding: 22px 18px; color: var(--muted); text-align: center; }
+  .actionbar { margin-top: 14px; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .actionbar p { color: var(--muted); font-size: 13px; }
+  .actionbar button { min-height: 32px; }
+  .transfer-queue { margin-top: 14px; }
+  .transfer-queue .table-wrap { max-height: 176px; }
+  .transfer-queue .path { font-size: 12px; }
+  .transfer-queue th:first-child { width: 98px; }
+  .queue-meta { font-size: 13px; color: var(--muted); }
+  .queue-failed { color: var(--error); font-weight: 700; }
+  .transfer-queue .pane-heading { min-height: 42px; padding-block: 6px; }
+  .transfer-progress { padding: 0 15px 8px; }
+  .progress-line { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+  .progress-line span { color: var(--muted); font-size: 13px; }
+  .progress-line strong { margin-right: 8px; font-variant-numeric: tabular-nums; }
+  .pending-actions { padding: 6px 15px; justify-content: flex-end; }
+  progress { display: block; width: 100%; height: 10px; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: #1d2733; }
+  progress::-webkit-progress-bar { background: #1d2733; }
+  progress::-webkit-progress-value { background: var(--brand); transition: width .16s ease-out; }
+  progress::-moz-progress-bar { background: var(--brand); }
+  progress[data-finished="success"]::-webkit-progress-value { background: var(--ok); }
+  progress[data-finished="success"]::-moz-progress-bar { background: var(--ok); }
+  progress[data-finished="failed"]::-webkit-progress-value { background: var(--amber); }
+  progress[data-finished="failed"]::-moz-progress-bar { background: var(--amber); }
+  dialog { background: var(--paper); color: var(--ink); border: 1px solid var(--control); border-radius: 7px; padding: 0; width: min(760px, calc(100% - 28px)); max-height: calc(100% - 28px); box-shadow: 0 20px 65px #0008; }
+  dialog::backdrop { background: #050a12bb; }
+  .dialog-head { padding: 17px 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .dialog-body { padding: 16px 22px; }
+  .dialog-foot { padding: 13px 22px; border-top: 1px solid var(--line); background: var(--inset); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .dialog-actions { display: flex; gap: 8px; margin-left: auto; }
+  .summary { display: flex; gap: 14px 24px; flex-wrap: wrap; margin-bottom: 13px; }
+  .summary strong { font-size: 17px; }
+  .summary span { font-size: 12px; color: var(--muted); }
+  .section-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 7px; }
+  .destinations { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin-bottom: 11px; align-items: center; }
+  .notice { background: #2d2112; border: 1px solid #64502f; color: var(--amber); padding: 8px 11px; border-radius: 5px; margin: 10px 0 15px; font-size: 13px; }
+  .notice label { display: flex; gap: 8px; align-items: flex-start; margin-top: 7px; }
+  .ok { color: var(--ok); }
+  .missing { color: var(--amber); font-weight: 700; }
+  .selection-actions { display: flex; gap: 5px; }
+  .selection-actions button { min-height: 30px; font-size: 12px; }
+  .subtle { color: var(--muted); font-size: 13px; }
+  textarea { display: block; width: 100%; min-height: 104px; padding: 9px 11px; margin: 9px 0; resize: vertical; }
+  .paste-results { margin-top: 10px; }
+  .paste-results label { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
+  .result-list { margin: 10px 0 0; padding-left: 19px; }
+  .result-list li { margin-bottom: 5px; }
+  .context-menu { position: fixed; z-index: 5; min-width: 174px; padding: 4px; background: var(--paper); border: 1px solid var(--control); border-radius: 5px; box-shadow: 0 8px 22px #0008; }
+  .context-menu button { display: block; width: 100%; min-height: 34px; border-color: transparent; background: transparent; text-align: left; }
+  .context-menu button:focus-visible { outline: 1px solid var(--focus); outline-offset: -1px; }
+  tr.context-row { outline: 1px solid var(--focus); outline-offset: -1px; }
+  .path-toast { position: fixed; right: 20px; bottom: 20px; z-index: 6; max-width: calc(100% - 40px); padding: 9px 13px; border: 1px solid #316a59; border-radius: 5px; background: #0f2a1c; color: var(--ok); }
+  .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  @media (max-width: 850px) { .work { grid-template-columns: 1fr; } .pane { min-height: 0; } .paths { grid-template-columns: 128px 1fr; } .path-field:last-child { grid-column: 1 / -1; margin-top: 10px; border-left: 0; } }
+  @media (max-width: 480px) { .controls { grid-template-columns: 94px 1fr; } .controls button { grid-column: 1 / -1; } .dialog-body, .dialog-head, .dialog-foot { padding-inline: 12px; } td, th { padding-inline: 8px; } .progress-line { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">A</span><h1>AssetsUploader</h1></div>
+    <span class="preview">UI 시안 · 예시 데이터</span>
+  </div>
+</header>
+
+<main>
+  <section class="paths" aria-label="프로젝트와 전송 경로">
+    <div class="path-field"><label class="field-label" for="project">프로젝트</label><select id="project"></select></div>
+    <div class="path-field"><span class="field-label">원본 Assets</span><div class="path path-value" id="source-path"></div></div>
+    <div class="path-field">
+      <label class="field-label" for="share-path">전송 공유 상위 경로</label>
+      <div class="path-controls"><input id="share-path" class="target-input path" autocomplete="off" spellcheck="false" aria-describedby="path-feedback"><button id="save-path" type="button">즐겨찾기 저장</button></div>
+      <div class="path-options"><label class="sr" for="favorites">이 프로젝트의 즐겨찾기</label><select id="favorites"></select><span class="path-feedback" id="path-feedback" aria-live="polite"></span></div>
+    </div>
+  </section>
+
+  <div class="work">
+    <section class="pane" aria-labelledby="catalog-title">
+      <div class="pane-heading"><h2 id="catalog-title">어셋 탐색</h2><div class="section-actions"><span class="refresh-status" id="catalog-refresh-status" role="status"></span><button id="catalog-refresh" type="button">새로고침</button></div></div>
+      <div class="controls">
+        <label class="sr" for="category">어셋 구분</label><select id="category"></select>
+        <label class="sr" for="search">어셋 이름 검색</label><input class="search" id="search" type="search" placeholder="어셋 이름 검색" autocomplete="off">
+        <button id="paste-open" type="button">이름 붙여넣기</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th class="check"><input id="check-all" type="checkbox" aria-label="검색 결과 전체 선택"></th><th scope="col">구분</th><th scope="col">어셋명</th></tr></thead>
+        <tbody id="catalog"></tbody>
+      </table></div>
+    </section>
+
+    <section class="pane" aria-labelledby="queue-title">
+      <div class="pane-heading"><h2 id="queue-title">전송 목록 <span class="count" id="queue-count"></span></h2><div class="list-actions"><button id="remove-selected" type="button">선택 비우기</button><button class="quiet" id="clear" type="button">전체 비우기</button></div></div>
+      <div class="filters" id="queue-filters" aria-label="전송 목록 구분 필터"></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th class="check"><input id="mark-all" type="checkbox" aria-label="표시된 전송 목록 전체 선택"></th><th scope="col">구분</th><th scope="col">어셋명</th><th scope="col">Rig</th><th scope="col">Sur</th></tr></thead>
+        <tbody id="queue"></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <div class="actionbar">
+    <div aria-live="polite"><strong id="selection-summary"></strong><p id="action-note">보내기를 누르면 선택한 어셋의 Rig·Proxy·Image를 검사합니다.</p></div>
+    <button class="primary" id="review-open" type="button">보내기</button>
+  </div>
+
+  <section class="transfer-queue" aria-labelledby="transfer-queue-title">
+    <div class="pane-heading"><h2 id="transfer-queue-title">전송 대기열</h2><span class="queue-meta" id="pending-summary" role="status"></span><button type="button" id="pending-toggle" class="quiet" aria-controls="pending-details" aria-expanded="false">상세 보기</button></div>
+    <div class="transfer-progress">
+      <div class="progress-line"><div><strong id="progress-percent">0%</strong><span id="progress-files">0 / 0개 처리</span></div><progress id="progress-bar" aria-label="전체 전송 진행률" aria-describedby="progress-files progress-time" max="100" value="0"></progress><span id="progress-time">예상 남은 시간 —</span></div>
+    </div>
+    <div id="pending-details" hidden>
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">상태</th><th scope="col">전송 항목</th><th scope="col">상세</th></tr></thead>
+        <tbody id="pending-list"></tbody>
+      </table></div>
+      <div class="list-actions pending-actions"><button type="button" id="pending-open" disabled>최근 결과</button><button type="button" id="pending-retry" disabled>실패 파일 재시도</button></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="review" aria-labelledby="review-title">
+  <div class="dialog-head"><h2 id="review-title">전송 확인</h2><button class="quiet" type="button" data-close>닫기</button></div>
+  <div class="dialog-body">
+    <div class="summary" id="review-summary" aria-live="polite"></div>
+    <div class="section-label"><h3>구분별 목적지</h3><button class="quiet" id="edit-paths" type="button">이번 전송 경로 변경</button></div>
+    <div class="destinations" id="destinations"></div>
+    <div id="path-warning"></div>
+    <p class="notice">같은 경로의 파일은 모두 덮어씁니다.</p>
+    <div class="section-label"><h3>누락 및 보류 어셋</h3><div class="section-actions"><div class="selection-actions" id="partial-actions"><button id="approve-all" type="button">일부 누락 모두 포함</button><button id="approve-none" type="button">포함 해제</button></div><button id="review-refresh" type="button">다시 검사</button></div></div>
+    <p class="refresh-status" id="review-refresh-status" role="status"></p>
+    <div class="table-wrap" id="partial-table"></div>
+  </div>
+  <div class="dialog-foot"><span class="subtle" id="approval-summary" aria-live="polite"></span><div class="dialog-actions"><button type="button" data-close>돌아가기</button><button class="primary" id="send" type="button">전송 시작</button></div></div>
+</dialog>
+
+<dialog id="paste" aria-labelledby="paste-title">
+  <div class="dialog-head"><h2 id="paste-title">이름 붙여넣기</h2><button class="quiet" type="button" data-close>닫기</button></div>
+  <div class="dialog-body">
+    <label for="paste-text" class="subtle">어셋명을 줄바꿈, 탭 또는 쉼표로 구분해 입력하세요.</label>
+    <textarea id="paste-text" spellcheck="false" placeholder="Rabbit, Chair, Forest"></textarea>
+    <button id="paste-find" type="button">이름 확인</button>
+    <div class="paste-results" id="paste-results" aria-live="polite"></div>
+  </div>
+  <div class="dialog-foot"><div class="dialog-actions"><button type="button" data-close>취소</button><button class="primary" id="paste-add" type="button" disabled>선택한 항목 추가</button></div></div>
+</dialog>
+
+<dialog id="result" aria-labelledby="result-title">
+  <div class="dialog-head"><h2 id="result-title">전송 결과 · 모의 실행</h2><button class="quiet" type="button" data-close>닫기</button></div>
+  <div class="dialog-body" id="result-body" aria-live="polite"></div>
+  <div class="dialog-foot"><div class="dialog-actions"><button type="button" data-close>닫기</button><button class="primary" id="retry" type="button">실패 파일 재시도</button></div></div>
+</dialog>
+
+<div class="context-menu" id="asset-menu" role="menu" aria-label="어셋 폴더 작업" hidden>
+  <button id="show-folder" type="button" role="menuitem" tabindex="-1">탐색기에서 열기</button>
+  <button id="copy-folder" type="button" role="menuitem" tabindex="-1">경로 복사</button>
+</div>
+<div class="path-toast" id="path-toast" role="status" hidden></div>
+
+<dialog id="folder-preview" aria-labelledby="folder-preview-title">
+  <div class="dialog-head"><h2 id="folder-preview-title">탐색기에서 열기</h2><button class="quiet" type="button" data-close>닫기</button></div>
+  <div class="dialog-body"><label class="field-label" for="folder-path">원본 어셋 폴더</label><input class="target-input path" id="folder-path" readonly spellcheck="false"><p class="subtle" id="folder-note"></p></div>
+  <div class="dialog-foot"><div class="dialog-actions"><button type="button" data-close>닫기</button></div></div>
+</dialog>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const slash = '\\';
+  const share = project => `${slash}${slash}example.invalid${slash}${project}_asset`;
+  const full = [true, true, true];
+  const empty = [false, false, false];
+  const projects = {
+    DemoProject: [
+      ['characters', 'Bear', full, 18, 62], ['characters', 'Fox', full, 16, 51], ['characters', 'Rabbit', full, 24, 86],
+      ['characters', 'Turtle', [true, true, false], 12, 42], ['characters', 'Wolf', full, 22, 75],
+      ['sets', 'Forest', full, 35, 118], ['sets', 'Village', [true, null, true], 0, 0],
+      ['props', 'Chair', [true, false, true], 9, 30], ['props', 'Lantern', full, 10, 28],
+      ['props', 'Rabbit', full, 7, 15], ['etc', 'Reference', empty, 0, 0],
+      ['ui', 'TitleCard', full, 8, 20], ['veh', 'Truck', full, 21, 67]
+    ],
+    SampleProject: [
+      ['characters', 'Pilot', full, 18, 74], ['sets', 'Hangar', full, 12, 58],
+      ['ship', 'Shuttle', [true, true, false], 27, 122], ['props', 'Crate', full, 7, 12]
+    ]
+  };
+  for (const name of Object.keys(projects)) {
+    projects[name] = projects[name].map(([category, name, groups, files, mb]) => ({ key: `${category}/${name}`, category, name, groups, files, mb }));
+    $('project').add(new Option(name));
+  }
+  const sampleUpdates = {
+    DemoProject: { 'characters/Turtle': { groups: full, files: 14, mb: 46 }, 'sets/Village': { groups: full, files: 17, mb: 68 } },
+    SampleProject: { 'ship/Shuttle': { groups: full, files: 30, mb: 128 } }
+  };
+
+  const state = {
+    project: 'DemoProject', selected: new Set(['characters/Rabbit', 'characters/Turtle', 'sets/Forest', 'props/Chair']),
+    queueFilter: '', marked: new Set(), approvals: new Set(), pending: [], active: [], busy: false,
+    editing: false, mismatchApproval: false, targets: {}, result: null, locations: {}, progress: null
+  };
+
+  const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+  const assets = () => projects[state.project];
+  const selected = () => assets().filter(asset => state.selected.has(asset.key));
+  const sourceRoot = () => [state.project, 'asset-library'].join(slash);
+  const categories = items => [...new Set(items.map(asset => asset.category))];
+  const status = asset => {
+    if (asset.groups.includes(null)) return 'blocked';
+    if (asset.groups.every(Boolean)) return 'ready';
+    return asset.groups.some(Boolean) ? 'partial' : 'empty';
+  };
+  const badge = name => `<span class="badge">${escapeHTML(name)}</span>`;
+  const format = number => number.toLocaleString('ko-KR');
+  const emptyRow = (columns, message) => `<tr><td class="empty" colspan="${columns}">${message}</td></tr>`;
+  const normalizedTarget = path => path.trim().replaceAll('/', slash).replace(/\\+$/, '');
+  const isShare = path => /^\\\\[^\\]+\\[^\\]+(?:\\[^\\]+)*$/.test(path) && !path.split(slash).some(part => part === '..' || part === '.');
+  const locationKey = project => `assets-uploader.mockup.locations.${project}`;
+
+  function savedLocations() {
+    if (!state.locations[state.project]) {
+      const defaults = { paths: [share(state.project)], current: share(state.project) };
+      try {
+        state.locations[state.project] = JSON.parse(localStorage.getItem(locationKey(state.project))) || defaults;
+      } catch {
+        state.locations[state.project] = defaults;
+      }
+    }
+    return state.locations[state.project];
+  }
+
+  function persistLocations() {
+    try {
+      localStorage.setItem(locationKey(state.project), JSON.stringify(savedLocations()));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function renderLocations() {
+    $('favorites').replaceChildren(new Option('저장된 경로 선택', ''), ...savedLocations().paths.map(path => new Option(path, path)));
+    const current = normalizedTarget($('share-path').value).toLowerCase();
+    $('favorites').value = savedLocations().paths.find(path => path.toLowerCase() === current) || '';
+  }
+
+  function loadProject() {
+    $('source-path').textContent = sourceRoot();
+    $('share-path').value = savedLocations().current;
+    renderLocations();
+    setPathFeedback('');
+    $('category').replaceChildren(new Option('전체 구분', ''), ...categories(assets()).map(category => new Option(category)));
+    $('search').value = '';
+    $('catalog-refresh-status').textContent = '';
+    renderMain();
+  }
+
+  function visibleAssets() {
+    const query = $('search').value.trim().toLowerCase();
+    const category = $('category').value;
+    return assets().filter(asset => (!category || asset.category === category) && asset.name.toLowerCase().includes(query));
+  }
+
+  function visibleQueue() {
+    return selected().filter(asset => !state.queueFilter || asset.category === state.queueFilter);
+  }
+
+  function availability(asset) {
+    const [rig, proxy, image] = asset.groups;
+    const rigText = rig === null ? '확인 보류' : rig ? '있음' : '없음';
+    const surText = proxy === null || image === null ? '확인 보류' : proxy && image ? '있음' : proxy ? 'Proxy만' : image ? 'Image만' : '없음';
+    return `<td class="asset-state ${rig === true ? 'ok' : 'missing'}">${rigText}</td><td class="asset-state ${proxy && image ? 'ok' : 'missing'}" title="Sur에는 Proxy와 Image가 포함됩니다.">${surText}</td>`;
+  }
+
+  function setPathFeedback(message, error = false) {
+    $('path-feedback').textContent = message;
+    $('path-feedback').classList.toggle('error', error);
+    $('share-path').setAttribute('aria-invalid', String(error));
+  }
+
+  function updateQueueMarks() {
+    const shown = visibleQueue();
+    const markedCount = shown.filter(asset => state.marked.has(asset.key)).length;
+    $('mark-all').checked = shown.length > 0 && markedCount === shown.length;
+    $('mark-all').indeterminate = markedCount > 0 && markedCount < shown.length;
+    $('mark-all').disabled = !shown.length;
+    $('remove-selected').disabled = !state.marked.size;
+    $('remove-selected').textContent = state.marked.size ? `선택 비우기 (${state.marked.size})` : '선택 비우기';
+  }
+
+  function formatDuration(seconds) {
+    const minutes = Math.floor(seconds / 60);
+    const remainder = seconds % 60;
+    return minutes ? `${format(minutes)}분 ${remainder}초` : `${remainder}초`;
+  }
+
+  function renderProgress() {
+    const { total, processed, finished } = state.progress || { total: 0, processed: 0 };
+    const percent = total ? Math.floor(processed / total * 100) : 0;
+    $('progress-bar').value = percent;
+    $('progress-bar').dataset.finished = finished || '';
+    $('progress-percent').textContent = `${percent}%`;
+    $('progress-files').textContent = `${format(processed)} / ${format(total)}개 처리`;
+    let remaining = '예상 남은 시간 —';
+    if (state.busy) {
+      const seconds = processed ? Math.ceil(state.progress.elapsed * (total - processed) / processed / 1000) : 0;
+      remaining = seconds ? `예상 남은 시간 약 ${formatDuration(seconds)}` : '예상 남은 시간 계산 중';
+    } else if (finished) {
+      remaining = finished === 'failed' ? '처리 완료 · 실패 파일 있음' : '전송 완료';
+    }
+    $('progress-time').textContent = remaining;
+  }
+
+  function setPendingDetails(expanded) {
+    $('pending-details').hidden = !expanded;
+    $('pending-toggle').textContent = expanded ? '상세 닫기' : '상세 보기';
+    $('pending-toggle').setAttribute('aria-expanded', String(expanded));
+  }
+
+  function renderTransferQueue() {
+    const activeRows = state.active.map(item => `<tr><td class="${item.running ? 'ok' : 'subtle'}">${item.running ? '전송 중' : '대기'}</td><td><strong>${escapeHTML(item.name)}</strong> <span class="subtle">${item.files}개 파일</span><br><span class="path subtle">${escapeHTML(item.path)}</span></td><td class="subtle">${item.running ? '모의 전송 중' : '전송 차례 대기 중'}</td></tr>`);
+    const failedRows = state.pending.map(path => `<tr><td class="queue-failed">실패</td><td class="path">${escapeHTML(path)}</td><td class="subtle">다른 프로그램에서 사용 중</td></tr>`);
+    $('pending-summary').textContent = `대기 ${state.active.filter(item => !item.running).length} · 전송 중 ${state.active.filter(item => item.running).length} · 실패 ${state.pending.length}`;
+    $('pending-list').innerHTML = [...activeRows, ...failedRows].join('') || emptyRow(3, '전송을 시작하면 진행 항목이 여기에 표시됩니다.');
+    $('pending-open').disabled = !state.result || state.busy;
+    $('pending-retry').disabled = !state.pending.length || state.busy;
+    $('project').disabled = state.busy;
+    renderProgress();
+  }
+
+  function renderMain() {
+    const visible = visibleAssets();
+    const queue = selected();
+    const shown = visibleQueue();
+    $('catalog').innerHTML = visible.map(asset => `<tr data-asset="${asset.key}" class="${state.selected.has(asset.key) ? 'selected' : ''}">
+      <td><input type="checkbox" data-pick="${asset.key}" aria-label="${asset.category} ${asset.name} 선택" ${state.selected.has(asset.key) ? 'checked' : ''}></td>
+      <td>${badge(asset.category)}</td><td>${asset.name}</td></tr>`).join('') || emptyRow(3, '검색 결과가 없습니다.');
+    const visibleCount = visible.filter(asset => state.selected.has(asset.key)).length;
+    $('check-all').checked = visible.length > 0 && visibleCount === visible.length;
+    $('check-all').indeterminate = visibleCount > 0 && visibleCount < visible.length;
+    $('check-all').disabled = !visible.length;
+    $('queue-count').textContent = queue.length;
+    $('queue-filters').innerHTML = ['', ...categories(queue)].map(category => `<button class="filter" type="button" data-filter="${category}" aria-pressed="${category === state.queueFilter}">${category || '전체'} ${category ? queue.filter(asset => asset.category === category).length : queue.length}</button>`).join('');
+    $('queue').innerHTML = shown.map(asset => `<tr data-asset="${asset.key}" class="${state.marked.has(asset.key) ? 'selected' : ''}">
+      <td><input type="checkbox" data-mark="${asset.key}" aria-label="${asset.category} ${asset.name} 제거 대상으로 선택" ${state.marked.has(asset.key) ? 'checked' : ''}></td><td>${badge(asset.category)}</td><td><strong>${asset.name}</strong></td>${availability(asset)}</tr>`).join('') || emptyRow(5, '전송 목록이 비어 있습니다.');
+    updateQueueMarks();
+    $('selection-summary').textContent = `${format(queue.length)}개 어셋 · ${categories(queue).length}개 구분`;
+    $('review-open').disabled = !queue.length || state.busy;
+    $('clear').disabled = !queue.length;
+    renderTransferQueue();
+  }
+
+  function setPicked(key, checked) {
+    if (checked) state.selected.add(key);
+    else {
+      state.selected.delete(key);
+      state.marked.delete(key);
+    }
+    if (!categories(selected()).includes(state.queueFilter)) state.queueFilter = '';
+  }
+
+  function openReview() {
+    const path = normalizedTarget($('share-path').value);
+    if (!isShare(path)) {
+      setPathFeedback('UNC 공유 경로를 입력하세요.', true);
+      $('share-path').focus();
+      return;
+    }
+    state.approvals.clear();
+    $('review-refresh-status').textContent = '';
+    state.targets = Object.fromEntries(categories(selected()).map(category => [category, `${path}${slash}${category}`]));
+    state.editing = false;
+    state.mismatchApproval = false;
+    renderReview();
+    $('review').showModal();
+  }
+
+  function refreshAssets(inReview) {
+    const checked = selected();
+    const changes = sampleUpdates[state.project];
+    const updated = checked.filter(asset => {
+      const next = changes[asset.key];
+      if (!next || asset.groups === next.groups) return false;
+      Object.assign(asset, next);
+      state.approvals.delete(asset.key);
+      return true;
+    });
+    const message = updated.length ? `예시 원본 변경 반영 · ${updated.map(asset => `${asset.name} 정상`).join(', ')}`
+      : checked.length ? `${checked.length}개 어셋 확인 · 변경 없음` : '어셋 목록을 확인했습니다.';
+    renderMain();
+    $('catalog-refresh-status').textContent = message;
+    if (inReview) {
+      renderReview();
+      $('review-refresh-status').textContent = message;
+    }
+  }
+
+  const approved = () => selected().filter(asset => status(asset) === 'ready' || (status(asset) === 'partial' && state.approvals.has(asset.key)));
+
+  function destinationState() {
+    const configured = Object.entries(state.targets);
+    const invalid = configured.some(([, path]) => !isShare(normalizedTarget(path)));
+    const mismatches = configured.filter(([category, path]) => normalizedTarget(path).split(slash).at(-1).toLowerCase() !== category);
+    return { invalid, mismatches };
+  }
+
+  function renderReview() {
+    const rows = selected();
+    const toSend = approved();
+    const exceptions = rows.filter(asset => status(asset) !== 'ready');
+    const ready = rows.length - exceptions.length;
+    $('review-summary').innerHTML = `<div><strong>${toSend.length}</strong> <span>전송 어셋</span></div><div><strong>${format(toSend.reduce((sum, asset) => sum + asset.files, 0))}</strong> <span>파일</span></div><div><strong>${format(toSend.reduce((sum, asset) => sum + asset.mb, 0))} MB</strong> <span>예상 용량</span></div>`;
+    $('destinations').innerHTML = Object.entries(state.targets).map(([category, target]) => `${badge(category)}${state.editing
+      ? `<input class="target-input path" aria-label="${category} 목적지" data-target="${category}" value="${escapeHTML(target)}">`
+      : `<span class="path">${escapeHTML(target)}</span>`}`).join('');
+    $('edit-paths').textContent = state.editing ? '경로 확인' : '이번 전송 경로 변경';
+    $('review-refresh').disabled = state.editing;
+    $('partial-actions').hidden = !exceptions.some(asset => status(asset) === 'partial');
+    $('partial-table').innerHTML = exceptions.length ? `<table><thead><tr><th scope="col">포함</th><th scope="col">구분 · 어셋</th><th scope="col">Rig</th><th scope="col">Proxy</th><th scope="col">Image</th></tr></thead><tbody>${exceptions.map(asset => `<tr>
+      <td><input type="checkbox" aria-label="${asset.category} ${asset.name} 전송 포함" data-approve="${asset.key}" ${status(asset) === 'partial' ? '' : 'disabled'} ${state.approvals.has(asset.key) ? 'checked' : ''}></td>
+      <td>${badge(asset.category)} <strong>${asset.name}</strong>${status(asset) === 'empty' ? ' <span class="subtle">전송 불가</span>' : ''}</td>
+      ${asset.groups.map(group => `<td class="${group ? 'ok' : 'missing'}">${group === null ? '검사 보류' : group ? '있음' : '없음'}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="subtle">누락 및 보류 어셋이 없습니다.</p>';
+    $('approval-summary').textContent = `정상 ${ready}개 · 일부 누락 승인 ${state.approvals.size}개 · 제외·보류 ${rows.length - toSend.length}개`;
+    const { invalid, mismatches } = destinationState();
+    $('path-warning').innerHTML = invalid ? '<p class="notice">목적지를 올바른 UNC 공유 경로로 입력하세요.</p>' : mismatches.length ? `<div class="notice">${mismatches.map(([category, path]) => `${category} 어셋의 목적지: ${escapeHTML(normalizedTarget(path))}`).join('<br>')}<label><input type="checkbox" id="accept-path" ${state.mismatchApproval ? 'checked' : ''}>구분과 다른 위 경로로 전송합니다.</label></div>` : '';
+    $('send').disabled = state.editing || invalid || (!!mismatches.length && !state.mismatchApproval);
+    $('send').textContent = toSend.length ? '전송 시작' : '결과 보기';
+  }
+
+  function previewPaste() {
+    const names = $('paste-text').value.split(/[\n\t,]+/).map(name => name.trim()).filter(Boolean);
+    const seen = new Set();
+    const messages = [];
+    for (const name of names) {
+      const key = name.toLowerCase();
+      const matches = assets().filter(asset => asset.name.toLowerCase() === key);
+      if (seen.has(key)) { messages.push(`<p class="subtle">중복 · ${escapeHTML(name)}</p>`); continue; }
+      seen.add(key);
+      if (!matches.length) messages.push(`<p class="subtle">미확인 · ${escapeHTML(name)}</p>`);
+      for (const asset of matches) {
+        const added = state.selected.has(asset.key);
+        messages.push(`<label><input type="checkbox" data-paste="${asset.key}" ${added ? 'disabled' : matches.length === 1 ? 'checked' : ''}>${badge(asset.category)} ${asset.name}${added ? ' · 이미 담음' : matches.length > 1 ? ' · 동명 후보' : ''}</label>`);
+      }
+    }
+    $('paste-results').innerHTML = messages.join('') || '<p class="subtle">어셋명을 입력하세요.</p>';
+    updatePasteAction();
+  }
+
+  function updatePasteAction() {
+    $('paste-add').disabled = !$('paste-results').querySelector('[data-paste]:checked');
+  }
+
+  function showResult() {
+    const { success, excluded, retried, failed } = state.result;
+    $('result-body').innerHTML = `<p>성공 <strong>${success}개 파일</strong> · 실패 <strong>${failed.length}개 파일</strong> · 제외·보류 <strong>${excluded}개 어셋</strong></p>${failed.length
+      ? `<ul class="result-list">${failed.map(item => `<li><span class="path">${escapeHTML(item)}</span><br><span class="subtle">다른 프로그램에서 파일을 사용 중입니다.</span></li>`).join('')}</ul>`
+      : retried ? '<p class="subtle">남아 있던 실패 파일을 모두 처리했습니다.</p>' : ''}`;
+    $('retry').hidden = !state.pending.length;
+    if (!$('result').open) $('result').showModal();
+  }
+
+  async function simulateTransfer(items, excluded, retried = false) {
+    state.busy = true;
+    if (items.length) setPendingDetails(true);
+    state.active = items.map(item => ({ ...item, running: false }));
+    const total = items.reduce((sum, item) => sum + item.files, 0);
+    const progress = { total, processed: 0, elapsed: 0, finished: '' };
+    state.progress = progress;
+    const start = performance.now();
+    renderMain();
+    const failed = [];
+    let success = 0;
+    while (state.active.length) {
+      const item = state.active[0];
+      item.running = true;
+      renderTransferQueue();
+      let remaining = item.files;
+      while (remaining > 0) {
+        const count = Math.min(remaining, Math.ceil(total / 30));
+        await new Promise(resolve => setTimeout(resolve, total === 1 ? 550 : 180));
+        remaining -= count;
+        progress.processed += count;
+        progress.elapsed = performance.now() - start;
+        if (progress.processed < total) renderProgress();
+      }
+      if (item.failure) {
+        failed.push(item.failure);
+        if (!state.pending.includes(item.failure)) state.pending.push(item.failure);
+      }
+      success += item.files - Number(Boolean(item.failure));
+      state.active.shift();
+    }
+    state.busy = false;
+    if (total) progress.finished = failed.length ? 'failed' : 'success';
+    state.result = { success, excluded, retried, failed };
+    renderMain();
+    if (!items.length) showResult();
+  }
+
+  function retryPending() {
+    if (!state.pending.length || state.busy) return;
+    const items = state.pending.map(path => ({ name: path.split(slash).at(-1), path, files: 1 }));
+    state.pending = [];
+    $('result').close();
+    simulateTransfer(items, 0, true);
+  }
+
+  let menuRow;
+  let currentFolder;
+  let toastTimer;
+
+  function closeAssetMenu(restoreFocus = false) {
+    if (!menuRow) return;
+    $('asset-menu').hidden = true;
+    menuRow.classList.remove('context-row');
+    if (restoreFocus) menuRow.querySelector('input').focus();
+    menuRow = null;
+  }
+
+  function openAssetMenu(event, keyboard = false) {
+    const row = event.target.closest('tr[data-asset]');
+    if (!row) return;
+    event.preventDefault();
+    closeAssetMenu();
+    menuRow = row;
+    currentFolder = [sourceRoot(), ...row.dataset.asset.split('/')].join(slash);
+    row.classList.add('context-row');
+    const menu = $('asset-menu');
+    menu.hidden = false;
+    const anchor = event.target.getBoundingClientRect();
+    const x = keyboard ? anchor.left : event.clientX;
+    const y = keyboard ? anchor.bottom : event.clientY;
+    menu.style.left = `${Math.max(4, Math.min(x, document.documentElement.clientWidth - menu.offsetWidth - 4))}px`;
+    menu.style.top = `${Math.max(4, Math.min(y, document.documentElement.clientHeight - menu.offsetHeight - 4))}px`;
+    $('show-folder').focus({ preventScroll: true });
+  }
+
+  function showFolderPath(path, manualCopy = false) {
+    $('folder-preview-title').textContent = manualCopy ? '경로 복사' : '탐색기에서 열기';
+    $('folder-path').value = path;
+    $('folder-note').textContent = manualCopy ? '선택된 경로를 Ctrl+C로 복사하세요.' : '시안에서는 탐색기로 열 위치를 표시합니다.';
+    $('folder-preview').showModal();
+    if (manualCopy) {
+      $('folder-path').focus();
+      $('folder-path').select();
+    }
+  }
+
+  async function copyFolderPath() {
+    const path = currentFolder;
+    closeAssetMenu(true);
+    try {
+      await navigator.clipboard.writeText(path);
+    } catch {
+      showFolderPath(path, true);
+      return;
+    }
+    const toast = $('path-toast');
+    toast.textContent = '원본 어셋 경로를 복사했습니다.';
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 2500);
+  }
+
+  for (const id of ['catalog', 'queue']) {
+    $(id).addEventListener('contextmenu', event => openAssetMenu(event));
+    $(id).addEventListener('keydown', event => {
+      if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) openAssetMenu(event, true);
+    });
+  }
+  $('asset-menu').addEventListener('keydown', event => {
+    if (event.key === 'Escape' || event.key === 'Tab') {
+      closeAssetMenu(true);
+      if (event.key === 'Escape') event.preventDefault();
+    }
+    if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault();
+      const next = event.key === 'Home' || (event.key !== 'End' && document.activeElement === $('copy-folder'));
+      $(next ? 'show-folder' : 'copy-folder').focus();
+    }
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!$('asset-menu').contains(event.target)) closeAssetMenu();
+  });
+  window.addEventListener('scroll', () => closeAssetMenu(), true);
+  window.addEventListener('resize', () => closeAssetMenu());
+  $('show-folder').addEventListener('click', () => {
+    closeAssetMenu(true);
+    showFolderPath(currentFolder);
+  });
+  $('copy-folder').addEventListener('click', copyFolderPath);
+
+  $('project').addEventListener('change', () => {
+    if (state.selected.size && !window.confirm('현재 전송 목록을 비우고 프로젝트를 이동할까요?')) {
+      $('project').value = state.project;
+      return;
+    }
+    state.project = $('project').value;
+    state.selected.clear();
+    state.marked.clear();
+    state.queueFilter = '';
+    loadProject();
+  });
+  $('share-path').addEventListener('input', () => {
+    setPathFeedback('직접 입력한 경로로 이번 전송을 진행합니다.');
+    renderLocations();
+  });
+  $('save-path').addEventListener('click', () => {
+    const path = normalizedTarget($('share-path').value);
+    if (!isShare(path)) {
+      setPathFeedback('UNC 공유 경로를 입력하세요.', true);
+      $('share-path').focus();
+      return;
+    }
+    const locations = savedLocations();
+    locations.current = locations.paths.find(saved => saved.toLowerCase() === path.toLowerCase()) || path;
+    if (!locations.paths.includes(locations.current)) locations.paths.push(locations.current);
+    $('share-path').value = locations.current;
+    setPathFeedback(persistLocations() ? '이 프로젝트의 즐겨찾기에 저장했습니다.' : '이 시안을 열어 둔 동안 즐겨찾기에 저장합니다.');
+    renderLocations();
+  });
+  $('favorites').addEventListener('change', () => {
+    if (!$('favorites').value) return;
+    $('share-path').value = $('favorites').value;
+    savedLocations().current = $('favorites').value;
+    persistLocations();
+    setPathFeedback('즐겨찾기 경로를 적용했습니다.');
+  });
+  $('category').addEventListener('change', renderMain);
+  $('search').addEventListener('input', renderMain);
+  $('catalog-refresh').addEventListener('click', () => refreshAssets(false));
+  $('catalog').addEventListener('change', event => {
+    if (!event.target.dataset.pick) return;
+    const key = event.target.dataset.pick;
+    setPicked(key, event.target.checked);
+    renderMain();
+    $('catalog').querySelector(`[data-pick="${key}"]`).focus();
+  });
+  $('check-all').addEventListener('change', () => {
+    const checked = $('check-all').checked;
+    visibleAssets().forEach(asset => setPicked(asset.key, checked));
+    renderMain();
+  });
+  $('queue-filters').addEventListener('click', event => {
+    const button = event.target.closest('[data-filter]');
+    if (!button) return;
+    state.queueFilter = button.dataset.filter;
+    renderMain();
+    $('queue-filters').querySelector('[aria-pressed=true]').focus();
+  });
+  $('queue').addEventListener('change', event => {
+    const key = event.target.dataset.mark;
+    if (!key) return;
+    if (event.target.checked) state.marked.add(key);
+    else state.marked.delete(key);
+    event.target.closest('tr').classList.toggle('selected', event.target.checked);
+    updateQueueMarks();
+  });
+  $('mark-all').addEventListener('change', () => {
+    const checked = $('mark-all').checked;
+    for (const asset of visibleQueue()) {
+      if (checked) state.marked.add(asset.key);
+      else state.marked.delete(asset.key);
+    }
+    renderMain();
+  });
+  $('remove-selected').addEventListener('click', () => {
+    for (const key of state.marked) setPicked(key, false);
+    renderMain();
+    $('queue').querySelector('input')?.focus();
+  });
+  $('clear').addEventListener('click', () => {
+    state.selected.clear();
+    state.marked.clear();
+    state.queueFilter = '';
+    renderMain();
+  });
+  $('paste-open').addEventListener('click', () => {
+    $('paste-text').value = '';
+    $('paste-results').innerHTML = '';
+    updatePasteAction();
+    $('paste').showModal();
+    $('paste-text').focus();
+  });
+  $('paste-text').addEventListener('input', () => {
+    $('paste-results').innerHTML = '';
+    updatePasteAction();
+  });
+  $('paste-find').addEventListener('click', previewPaste);
+  $('paste-results').addEventListener('change', updatePasteAction);
+  $('paste-add').addEventListener('click', () => {
+    $('paste-results').querySelectorAll('[data-paste]:checked').forEach(input => setPicked(input.dataset.paste, true));
+    renderMain();
+    $('paste').close();
+  });
+  $('review-open').addEventListener('click', openReview);
+  $('review-refresh').addEventListener('click', () => refreshAssets(true));
+  $('edit-paths').addEventListener('click', () => {
+    if (state.editing) {
+      $('destinations').querySelectorAll('[data-target]').forEach(input => { state.targets[input.dataset.target] = normalizedTarget(input.value); });
+      state.approvals.clear();
+      state.mismatchApproval = false;
+    }
+    state.editing = !state.editing;
+    renderReview();
+    if (state.editing) $('destinations').querySelector('input')?.focus();
+  });
+  $('path-warning').addEventListener('change', event => {
+    state.mismatchApproval = event.target.checked;
+    renderReview();
+    $('accept-path')?.focus();
+  });
+  $('partial-table').addEventListener('change', event => {
+    const key = event.target.dataset.approve;
+    if (!key) return;
+    if (event.target.checked) state.approvals.add(key);
+    else state.approvals.delete(key);
+    renderReview();
+    $('partial-table').querySelector(`[data-approve="${key}"]`).focus();
+  });
+  $('approve-all').addEventListener('click', () => {
+    state.approvals = new Set(selected().filter(asset => status(asset) === 'partial').map(asset => asset.key));
+    renderReview();
+  });
+  $('approve-none').addEventListener('click', () => {
+    state.approvals.clear();
+    renderReview();
+  });
+  $('send').addEventListener('click', () => {
+    const items = approved();
+    const jobs = items.map(asset => {
+      const path = `${state.targets[asset.category]}${slash}${asset.name}`;
+      const failure = asset.key === 'sets/Forest' ? [path, 'preview', 'proxies', 'leaf.png'].join(slash) : '';
+      return { name: asset.name, path, failure, files: asset.files };
+    });
+    $('review').close();
+    simulateTransfer(jobs, selected().length - items.length);
+    if (jobs.length) $('transfer-queue-title').scrollIntoView({ block: 'nearest' });
+  });
+  $('pending-toggle').addEventListener('click', () => setPendingDetails($('pending-details').hidden));
+  $('pending-open').addEventListener('click', showResult);
+  $('pending-retry').addEventListener('click', retryPending);
+  $('retry').addEventListener('click', retryPending);
+  document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
+  loadProject();
+</script>
+</body>
+</html>

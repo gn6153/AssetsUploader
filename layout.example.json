@@ -1,0 +1,10 @@
+{
+  "catalog_folder": "asset-library",
+  "rig_folder": "models/rigs",
+  "proxy_folder": "preview/proxies",
+  "image_folder": "references/images",
+  "rig_extension": ".scene",
+  "rig_version": "v003",
+  "image_exclude_fragment": "no-export",
+  "excluded_folders": ["archive", "discarded"]
+}
