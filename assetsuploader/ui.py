@@ -9,7 +9,7 @@ import tkinter as tk
 from tkinter import filedialog, font, messagebox, ttk
 
 from . import catalog, comparison, planner, transfer
-from .branding import apply_icon
+from .branding import apply_icon, flash_taskbar
 from .controls import install_controls
 from .layout import DEMO_LAYOUT, install_layout
 
@@ -369,6 +369,19 @@ def show_path(parent, path):
         os.startfile(catalog.directory(path), "explore")
     except OSError as error:
         messagebox.showerror("폴더 열기", str(error), parent=parent)
+
+
+def finish_summary(results, verify=False):
+    """Headline, detail line and colour for the dialog shown when a transfer run ends."""
+    counts = Counter(result.state for result in results)
+    total, done = len(results), counts[transfer.State.DONE]
+    others = [f"{state} {counts[state]}개" for state in (transfer.State.FAILED, transfer.State.HELD,
+                                                        transfer.State.CANCELLED, transfer.State.SKIPPED) if counts[state]]
+    action = "보류 파일 확인" if verify else "전송"
+    if done == total:
+        return f"{action}이 완료되었습니다.", f"{total:,}개 중 {done:,}개 완료", GREEN
+    colour = BAD if counts[transfer.State.FAILED] else AMBER
+    return f"{action}이 끝났습니다. 확인할 항목이 있습니다.", f"{total:,}개 중 {done:,}개 완료 · " + " · ".join(others), colour
 
 
 class App:
@@ -1343,6 +1356,8 @@ class App:
             self.verify_button.state(["!disabled" if counts[transfer.State.HELD] else "disabled"])
             self.copy_updates_button.state(["!disabled" if transfer.update_lines(self.transfer_results) else "disabled"])
             self.open_share_button.state(["!disabled"])
+            if results and not self.close_after_transfer:
+                self.window.after(80, lambda: self.announce_finish(results, verify))
 
         def finished():
             self.transfer_cancel = None
@@ -1355,6 +1370,32 @@ class App:
         self.run(transfer_label, lambda: transfer.run(paths, items, cancel, lambda *event: notices.put(event),
                                                        verify=verify), completed, ended=finished, spinner=False)
         render()
+
+    def announce_finish(self, results, verify):
+        if not self.window.winfo_exists():
+            return
+        flash_taskbar(self.window)
+        headline, detail, colour = finish_summary(results, verify)
+        dialog = tk.Toplevel(self.window, background=BG)
+        dialog.title("전송 완료")
+        dialog.transient(self.window)
+        dialog.resizable(False, False)
+        body = ttk.Frame(dialog, padding=(24, 20))
+        body.pack()
+        ttk.Label(body, text=headline, style="Title.TLabel").pack(anchor="w")
+        ttk.Label(body, text=detail, foreground=colour, font=("맑은 고딕", 11, "bold")).pack(anchor="w", pady=(10, 4))
+        buttons = ttk.Frame(body)
+        buttons.pack(fill="x", pady=(16, 0))
+        ok = ttk.Button(buttons, text="확인", style="Primary.TButton", command=dialog.destroy)
+        ok.pack(side="right")
+        ttk.Button(buttons, text="전송된 폴더 경로 보기", command=self.open_share).pack(side="right", padx=7)
+        dialog.bind("<Escape>", lambda _event: dialog.destroy())
+        dialog.bind("<Return>", lambda _event: dialog.destroy())
+        self.window.update_idletasks()
+        dialog.geometry("+%d+%d" % (self.window.winfo_rootx() + 160, self.window.winfo_rooty() + 120))
+        ok.focus_set()
+        dialog.grab_set()
+        dialog.after_idle(lambda: dark_title_bar(dialog))
 
     def copy_updates(self):
         lines = transfer.update_lines(self.transfer_results)

@@ -35,3 +35,22 @@ def apply_icon(window):
             window.iconbitmap(default=str(path))
         except tk.TclError:  # a broken icon must never stop the app from starting
             pass
+
+
+def flash_taskbar(window):
+    """Blink the taskbar button until the window is brought to the front."""
+    if os.name != "nt":
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    class FlashInfo(ctypes.Structure):
+        _fields_ = [("size", wintypes.UINT), ("hwnd", wintypes.HWND), ("flags", wintypes.DWORD),
+                    ("count", wintypes.UINT), ("timeout", wintypes.DWORD)]
+
+    try:
+        hwnd = ctypes.windll.user32.GetParent(window.winfo_id()) or window.winfo_id()
+        info = FlashInfo(ctypes.sizeof(FlashInfo), hwnd, 0x3 | 0xC, 0, 0)  # tray + caption, until foreground
+        ctypes.windll.user32.FlashWindowEx(ctypes.byref(info))
+    except (AttributeError, OSError, tk.TclError):
+        pass

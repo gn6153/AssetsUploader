@@ -154,6 +154,18 @@ class ScreenTests(unittest.TestCase):
         dialog.choose_all(not dialog.all_approved())
         self.assertFalse(dialog.approved)
 
+    def test_finish_summary_counts_states(self):
+        from assetsuploader import transfer
+        states = transfer.State
+
+        def make(state):
+            return transfer.Result(item=None, state=state)
+
+        headline, detail, _ = ui.finish_summary([make(states.DONE)] * 3)
+        self.assertEqual((headline, detail), ("전송이 완료되었습니다.", "3개 중 3개 완료"))
+        _, detail, _ = ui.finish_summary([make(states.DONE), make(states.FAILED), make(states.HELD), make(states.HELD)])
+        self.assertEqual(detail, "4개 중 1개 완료 · 실패 1개 · 확인 보류 2개")
+
     def test_panes_can_be_resized(self):
         app = self.open_app(self.root)
         panes = [w for w in app.window.winfo_children()[0].winfo_children() if isinstance(w, tk.PanedWindow)]
