@@ -10,7 +10,7 @@ from tkinter import filedialog, font, messagebox, ttk
 
 from . import catalog, comparison, planner, transfer
 from .controls import install_controls
-from .layout import DEMO_LAYOUT
+from .layout import DEMO_LAYOUT, install_layout
 
 
 BG = "#070f1a"
@@ -315,6 +315,7 @@ class App:
         self.close_after_transfer = False
         self.busy = False
         self.loading_root = False
+        self.profile_changed = False
         self.task_id = 0
         self.controls = []
         self.queue_filter_state = None
@@ -641,6 +642,31 @@ class App:
             self.load_root()
 
         ttk.Button(fields, text="폴더 선택", command=browse).pack(side="right", padx=(6, 0))
+        profile = ttk.Frame(body)
+        profile.pack(fill="x", pady=(10, 0))
+        profile_text = tk.StringVar()
+
+        def show_profile():
+            profile_text.set(
+                f"폴더 프로필: 공개 데모 구성 · 어셋 폴더 '{self.layout.catalog_folder}'" if self.layout == DEMO_LAYOUT
+                else f"폴더 프로필: 로컬 프로필 · 어셋 폴더 '{self.layout.catalog_folder}'")
+
+        def load_profile():
+            if not (file := filedialog.askopenfilename(parent=window, title="폴더 프로필 선택",
+                                                       filetypes=(("JSON", "*.json"), ("모든 파일", "*.*")))):
+                return
+            try:
+                self.layout = install_layout(Path(file), self.settings.path)
+            except (OSError, ValueError) as error:
+                messagebox.showerror("폴더 프로필", f"프로필을 적용하지 못했습니다.\n{error}", parent=window)
+                return
+            show_profile()
+            self.profile_changed = True
+            messagebox.showinfo("폴더 프로필", "프로필을 사용자 설정 폴더에 저장하고 적용했습니다.", parent=window)
+
+        show_profile()
+        ttk.Label(profile, textvariable=profile_text).pack(side="left")
+        ttk.Button(profile, text="프로필 불러오기", command=load_profile).pack(side="right")
         actions = ttk.Frame(body)
         actions.pack(fill="x", pady=(10, 0))
         ttk.Button(actions, text="프로젝트 불러오기", style="Primary.TButton", command=apply).pack(side="right")
@@ -677,12 +703,14 @@ class App:
             else:
                 messagebox.showerror("작업 루트", "작업 루트의 절대 경로를 입력하세요.", parent=self.window)
             return
-        if path == self.work_root and self.project and not self.loading_root:
+        if path == self.work_root and self.project and not self.loading_root and not self.profile_changed:
             self.refresh()
             return
         if not self.may_clear():
             self.path_entry.set(str(self.work_root))
             return
+
+        self.profile_changed = False
 
         def read_root():
             names, errors = catalog.projects(path, self.layout)
@@ -692,10 +720,10 @@ class App:
                     first = catalog.read_catalog(path / names[0], self.layout)
                 except OSError as error:
                     first = catalog.Catalog((), (), {self.layout.catalog_folder: str(error)})
-            return names, errors, first, path.resolve(strict=True)
+            return names, errors, first, path.resolve(strict=True), not names and catalog.is_project(path, self.layout)
 
         def loaded(value):
-            names, errors, first, resolved_root = value
+            names, errors, first, resolved_root, too_low = value
             warning = ""
             try:
                 self.settings.remember(path, resolved_root=resolved_root)
@@ -707,6 +735,11 @@ class App:
             self.set_project(names[0] if names else "", first)
             extra = f" · 조회 실패 {', '.join(errors)}" if errors else ""
             text = f"프로젝트 {len(names)}개{extra}" if not warning else warning
+            if too_low:
+                text = (f"선택한 폴더 안에 '{self.layout.catalog_folder}'가 있습니다. 이 폴더는 프로젝트입니다. "
+                        "한 단계 위 폴더를 작업 루트로 지정하세요.")
+            elif not names and self.layout == DEMO_LAYOUT:
+                text = "프로젝트가 없습니다. " + self.demo_notice()
             self.status.set(text + self.catalog_warning())
 
         def unavailable(error):
@@ -726,8 +759,7 @@ class App:
         self.category.set("전체 구분")
         self.queue_filter.set("전체 구분")
         self.search.set("")
-        self.source_label.set(str(self.project_path / self.layout.catalog_folder) if name
-                              else f"'{self.layout.catalog_folder}' 폴더를 포함한 프로젝트가 없습니다.")
+        self.source_label.set(str(self.project_path / self.layout.catalog_folder) if name else self.no_project_text())
         self.sync_favorites()
 
     def change_project(self, _event):
@@ -766,6 +798,15 @@ class App:
         else:
             self.sync_favorites()
             self.status.set("이 프로젝트의 공유 경로 즐겨찾기를 저장했습니다.")
+
+    def demo_notice(self):
+        return ("업무용 폴더 프로필(layout.local.json)이 없어 공개 데모 구성으로 동작 중입니다. "
+                "작업 루트 설정의 '프로필 불러오기'로 승인된 프로필을 지정하세요.")
+
+    def no_project_text(self):
+        if self.layout == DEMO_LAYOUT:
+            return f"데모 구성('{self.layout.catalog_folder}') 사용 중 · 폴더 프로필 필요"
+        return f"'{self.layout.catalog_folder}' 폴더를 포함한 프로젝트가 없습니다."
 
     def catalog_warning(self):
         return f" · 구분 조회 실패 {', '.join(self.catalog.errors)}" if self.catalog.errors else ""
@@ -841,7 +882,11 @@ class App:
             self.queue_tree.insert("", "end", values=("", "전송 목록이 비어 있습니다.", "", ""))
         check_heading(self.queue_tree, sum(asset in self.marked for asset in shown_queue), len(shown_queue))
         self.queue_title.set(str(len(self.picked)))
-        self.selection_summary.set(f"{len(self.picked)}개 어셋 · {len(counts)}개 구분")
+        results = [result for result in self.picked.values() if result]
+        partial = sum(result.status == "일부 누락" for result in results)
+        empty = sum(result.status == "전송 불가" for result in results)
+        notes = (f" · 일부 비어 있음 {partial}개" if partial else "") + (f" · 전부 비어 있음 {empty}개" if empty else "")
+        self.selection_summary.set(f"{len(self.picked)}개 어셋 · {len(counts)}개 구분{notes}")
         held = any(result.state == transfer.State.HELD for result in self.transfer_results)
         self.preview_button.state(["!disabled" if self.picked and not self.busy and not held else "disabled"])
         self.remove_button.state(["!disabled" if self.marked and not self.busy else "disabled"])

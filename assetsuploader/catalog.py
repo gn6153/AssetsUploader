@@ -71,6 +71,15 @@ def projects(root, layout=DEMO_LAYOUT):
     return tuple(found), errors
 
 
+def is_project(path, layout=DEMO_LAYOUT):
+    """True when the chosen folder is itself a project, so the work root is one level too low."""
+    try:
+        directory(path / layout.catalog_folder)
+    except OSError:
+        return False
+    return True
+
+
 def read_catalog(project, layout=DEMO_LAYOUT):
     categories = folders(project / layout.catalog_folder, layout)
     found, errors = [], {}

@@ -27,6 +27,9 @@ htmlcov/
 /internal/
 /docs/private/
 /tests/private/
+/tests/manual/
+/tests/fixtures/local/
+/tests/output/
 /artifacts/
 /captures/
 /logs/
@@ -34,13 +37,24 @@ htmlcov/
 /output/
 *.local.json
 *.local.txt
+*.local.csv
+*.local.tsv
+*.local.xlsx
+*.local.yaml
+*.local.yml
+*.local.toml
 settings.json
 credentials*.json
 secrets*.json
+tokens*.json
 .env
 .env.*
 !.env.example
+.netrc
+_netrc
+*.kubeconfig
 *.key
+*.ppk
 *.pem
 *.pfx
 *.p12
@@ -50,6 +64,19 @@ secrets*.json
 *.log
 *.bak
 *.tmp
+.assetsuploader-*.part
+
+# Working asset files and diagnostics
+*.ma
+*.mb
+*.fbx
+*.blend
+*.psd
+*.exr
+*.har
+*.pcap
+*.pcapng
+*.dmp
 
 # Captures of a running app can contain real shares and user paths
 /docs/AssetsUploader-*.png

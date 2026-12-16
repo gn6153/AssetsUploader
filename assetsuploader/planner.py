@@ -28,7 +28,7 @@ class Group:
     def label(self):
         if self.error:
             return "확인 보류"
-        return "있음" if self.files else "없음"
+        return "있음" if self.files else "비어 있음"
 
 
 @dataclass(frozen=True)
@@ -54,7 +54,7 @@ class Inspection:
             return "있음"
         if proxy.files or image.files:
             return "Proxy만" if proxy.files else "Image만"
-        return "없음"
+        return "비어 있음"
 
 
 def entries(path):

@@ -14,8 +14,14 @@ UNC = re.compile(r"(?<![\\:/\w])(?:\\{2,}|//)([a-z0-9][a-z0-9_.-]*)(?=[\\/])", r
 USER_PATH = re.compile(r"\b[a-z]:[\\/]+(?:Users|Documents and Settings)[\\/]+", re.IGNORECASE)
 PRIVATE_KEY = re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----")
 SECRET = re.compile(r"""^\s*["']?(?:password|client_secret|api_key|access_token|secret_key)["']?\s*[:=]\s*(?:"([^"]+)"|'([^']+)'|([^\s,#]+))""", re.IGNORECASE)
+TOKEN = re.compile(
+    r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{30,}|"
+    r"sk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{20,}|(?:AKIA|ASIA)[A-Z0-9]{16})\b"
+)
+EMAIL = re.compile(r"(?<![\w@])[^\W_][\w.%+-]*@([\w.-]+\.[a-z]{2,})\b", re.IGNORECASE)
 DEMO_NETWORKS = tuple(ip_network(value) for value in ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24"))
 SAFE_HOSTS = {"example.invalid", "localhost", "127.0.0.1"}
+SAFE_EMAIL_DOMAINS = {"example.com", "example.net", "example.org", "users.noreply.github.com"}
 
 
 def git(*args, data=None, allowed=(0,)):
@@ -100,8 +106,11 @@ def content_findings(path, data, markers):
             yield f"{number}: non-demo IP address or UNC host"
         if USER_PATH.search(line):
             yield f"{number}: absolute user profile path"
-        if PRIVATE_KEY.search(line) or SECRET.match(line):
-            yield f"{number}: possible private key or credential"
+        if PRIVATE_KEY.search(line) or SECRET.match(line) or TOKEN.search(line):
+            yield f"{number}: possible private key, token or credential"
+        if any(match[1].casefold() not in SAFE_EMAIL_DOMAINS and not match[1].casefold().endswith(".invalid")
+               for match in EMAIL.finditer(line)):
+            yield f"{number}: non-demo email address"
 
 
 def main():

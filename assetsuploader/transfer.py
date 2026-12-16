@@ -54,14 +54,11 @@ def plan(project, share, inspections, layout):
 
 def file_info(path, *, missing=False):
     try:
-        info = path.lstat()
+        return comparison.regular_file(path)
     except FileNotFoundError as error:
-        if missing and getattr(error, "winerror", None) in {None, 2, 3}:
+        if missing and comparison.is_missing(error):
             return None
         raise
-    if catalog.is_link(info) or not stat.S_ISREG(info.st_mode):
-        raise OSError(f"일반 파일이 아닙니다. {path}")
-    return info
 
 
 def stamp(info):
@@ -83,10 +80,7 @@ class Paths:
         relative = target.relative_to(self.target_root)
         catalog.directory(self.source_root)
         source = self.source_root.resolve(strict=True)
-        root_info = self.target_root.lstat()
-        if catalog.is_link(root_info) or not stat.S_ISDIR(root_info.st_mode):
-            raise OSError("공유 상위 경로가 일반 폴더가 아닙니다.")
-        catalog.directory(self.target_root)
+        comparison.check_share(self.target_root)
         root = self.target_root.resolve(strict=True)
         if root.is_relative_to(source) or source.is_relative_to(root):
             raise OSError("공유 경로가 원본 작업 루트와 겹칩니다.")

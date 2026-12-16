@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from assetsuploader import catalog, comparison, planner
-from assetsuploader.layout import DEMO_LAYOUT, load_layout, read_layout
+from assetsuploader.layout import DEMO_LAYOUT, install_layout, load_layout, read_layout
 
 
 class LayoutTests(unittest.TestCase):
@@ -41,6 +41,42 @@ class LayoutTests(unittest.TestCase):
             self.assertEqual([len(group.files) for group in result.groups], [1, 1, 1])
             destination = comparison.compare(project, target, (result,), layout)[0]
             self.assertEqual(destination.counts, {comparison.Status.MISSING: 3})
+
+    def test_empty_groups_are_labelled_before_transfer(self):
+        with TemporaryDirectory() as directory:
+            project = Path(directory)
+            (project / DEMO_LAYOUT.catalog_folder / "props" / "Chair").mkdir(parents=True)
+            result = planner.inspect(project, catalog.Asset("props", "Chair"))
+            self.assertEqual((result.status, result.groups[0].label, result.sur), ("전송 불가", "비어 있음", "비어 있음"))
+
+    def test_installed_profile_is_found_by_a_later_start(self):
+        example = Path(__file__).resolve().parents[1] / "layout.example.json"
+        with TemporaryDirectory() as directory:
+            data = json.loads(example.read_text(encoding="utf-8"))
+            chosen = Path(directory) / "from-chat.json"
+            chosen.write_text(json.dumps({**data, "catalog_folder": "team-local"}), encoding="utf-8")
+            settings_path = Path(directory) / "app-data" / "settings.json"
+            package = Path(directory) / "package"
+            package.mkdir()
+            # Run as a packaged EXE so a developer's profile in the checkout is not picked up.
+            with patch.object(sys, "frozen", True, create=True), patch.object(sys, "executable", str(package / "AssetsUploader.exe")):
+                self.assertEqual(load_layout(None, settings_path), DEMO_LAYOUT)
+                self.assertEqual(install_layout(chosen, settings_path).catalog_folder, "team-local")
+                self.assertEqual(load_layout(None, settings_path).catalog_folder, "team-local")
+                chosen.write_text("{}", encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    install_layout(chosen, settings_path)
+                self.assertEqual(load_layout(None, settings_path).catalog_folder, "team-local")
+                self.assertEqual(list(settings_path.parent.glob("*.tmp")), [])
+
+    def test_project_folder_chosen_as_root_is_detected(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "Demo" / DEMO_LAYOUT.catalog_folder / "characters" / "Rabbit").mkdir(parents=True)
+            self.assertEqual(catalog.projects(root)[0], ("Demo",))
+            self.assertFalse(catalog.is_project(root))
+            self.assertTrue(catalog.is_project(root / "Demo"))
+            self.assertEqual(catalog.projects(root / "Demo")[0], ())
 
     def test_layout_rejects_paths_outside_asset(self):
         fields = asdict(DEMO_LAYOUT)

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 import re
+import shutil
 import sys
 
 
@@ -61,6 +62,20 @@ def read_layout(path):
         extension.casefold(), version.casefold(), fragment.casefold(),
         frozenset(relative_parts(name, "excluded_folders", single=True)[0].casefold() for name in excluded),
     )
+
+
+def install_layout(source, settings_path):
+    """Validate a profile and keep a copy in the per-user settings folder."""
+    layout = read_layout(source)
+    target = settings_path.with_name(LOCAL_LAYOUT)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(target.name + ".tmp")
+    try:
+        shutil.copyfile(source, temporary)
+        temporary.replace(target)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return layout
 
 
 def load_layout(explicit, settings_path):

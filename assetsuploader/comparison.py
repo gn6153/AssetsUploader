@@ -63,10 +63,13 @@ def digest(path, before):
 
 
 def check_share(root):
+    """Reject a share that is missing, a link, or not a plain folder (every component is checked)."""
     directory(root)
-    info = root.lstat()
-    if is_link(info) or not stat.S_ISDIR(info.st_mode):
-        raise OSError("지정한 목적지가 일반 공유 폴더가 아닙니다.")
+
+
+def is_missing(error):
+    """A plain 'file not found', not a lost connection or a permission problem."""
+    return isinstance(error, FileNotFoundError) and getattr(error, "winerror", None) in {None, 2, 3}
 
 
 def valid_components(asset, file):
@@ -88,7 +91,7 @@ def compare_file(project, root, asset, file, layout):
         try:
             uploaded = snapshot(target)
         except FileNotFoundError as error:
-            if getattr(error, "winerror", None) not in {None, 2, 3}:
+            if not is_missing(error):
                 raise
             check_share(root)
             if identity(regular_file(source)) != identity(original):
