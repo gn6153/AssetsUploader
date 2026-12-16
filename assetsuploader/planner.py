@@ -23,6 +23,7 @@ class Candidate:
 class Group:
     files: tuple[Candidate, ...] = ()
     error: str = ""
+    missing_folder: bool = False  # the folder itself is absent, as opposed to present with no matching files
 
     @property
     def label(self):
@@ -112,6 +113,14 @@ def collect(home, path, kind, layout):
         todo.extend(reversed(child_folders))
 
 
+def folder_exists(path):
+    try:
+        directory(path)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return True
+
+
 def inspect(project, asset, layout=DEMO_LAYOUT):
     home = asset.source(project, layout)
     try:
@@ -121,7 +130,9 @@ def inspect(project, asset, layout=DEMO_LAYOUT):
     groups = []
     for kind, parts in zip(GROUPS, (layout.rig_folder, layout.proxy_folder, layout.image_folder)):
         try:
-            groups.append(Group(tuple(collect(home, home.joinpath(*parts), kind, layout))))
+            folder = home.joinpath(*parts)
+            files = tuple(collect(home, folder, kind, layout))
+            groups.append(Group(files, missing_folder=not files and not folder_exists(folder)))
         except OSError as error:
             groups.append(Group(error=str(error)))
     return Inspection(asset, tuple(groups))

@@ -30,6 +30,10 @@ class ScreenTests(unittest.TestCase):
         self.window.geometry("1200x760+10+10")
         self.app = ui.App(self.window, Settings(base / "app" / "settings.json"), root)
         self.settle()
+        self.assertEqual(self.app.project, "", "setting the root must not read any project")
+        self.app.project_entry.set("DemoProject")
+        self.app.change_project(None)
+        self.settle()
         return self.app
 
     def settle(self):
@@ -57,8 +61,8 @@ class ScreenTests(unittest.TestCase):
         asset = catalog.Asset("props", "Chair")
         self.assertEqual([ui.group_cell(group) for group in (found, empty, held)], ["✓", "—", "보류"])
         self.assertEqual(ui.status_cell(planner.Inspection(asset, (found, found, found))), "● 정상")
-        self.assertEqual(ui.status_cell(planner.Inspection(asset, (found, empty, empty))), "● 일부 비어 있음 (Proxy, Image)")
-        self.assertEqual(ui.status_cell(planner.Inspection(asset, (empty, empty, empty))), "● 전송 불가")
+        self.assertEqual(ui.status_cell(planner.Inspection(asset, (found, empty, empty))), "● 일부 비어 있음 (Proxy 대상 파일 없음, Image 대상 파일 없음)")
+        self.assertEqual(ui.status_cell(planner.Inspection(asset, (empty, empty, empty))), "● 전송 불가 · 전송할 파일 없음")
         self.assertEqual([ui.size_text(value) for value in (0, 1536, 5 * 1024 ** 2)], ["0 B", "1.5 KB", "5.0 MB"])
 
     def test_sidebar_filters_assets_and_keeps_rows_in_place(self):
@@ -100,6 +104,40 @@ class ScreenTests(unittest.TestCase):
         app.queue_tree.event_generate("<Button-1>", x=x + 4, y=y + height // 2)
         self.settle()
         self.assertEqual(len(app.picked), 1, "clicking another column keeps the row")
+
+    def test_root_lists_projects_only_until_one_is_chosen(self):
+        base = Path(self.temp.name)
+        self.window = tk.Tk()
+        self.addCleanup(self.window.destroy)
+        self.app = ui.App(self.window, Settings(base / "app" / "settings.json"), self.root)
+        self.settle()
+        self.assertEqual((self.app.project, self.app.catalog.assets), ("", ()))
+        self.assertIn("프로젝트를 선택", self.app.status.get())
+
+    def test_many_picks_are_not_inspected_until_asked(self):
+        app = self.open_app(self.root)
+        original = ui.LAZY_INSPECTION
+        self.addCleanup(setattr, ui, "LAZY_INSPECTION", original)
+        ui.LAZY_INSPECTION = 2
+        app.change_picks(list(app.catalog.assets), True)
+        self.settle()
+        self.assertTrue(app.picked and all(result is None for result in app.picked.values()))
+        self.assertEqual(str(app.inspect_button.cget("state")), "normal")
+        app.inspect_pending()
+        self.settle()
+        self.assertTrue(all(result is not None for result in app.picked.values()))
+
+    def test_detail_text_names_missing_folder(self):
+        app = self.open_app(self.root)
+        self.pick("Wolf")
+        asset, result = next(iter(app.picked.items()))
+        self.assertTrue(all(group.missing_folder for group in result.groups))
+        self.assertIn("폴더 없음", ui.detail_text(asset, result, app.layout))
+
+    def test_panes_can_be_resized(self):
+        app = self.open_app(self.root)
+        panes = [w for w in app.window.winfo_children()[0].winfo_children() if isinstance(w, tk.PanedWindow)]
+        self.assertTrue(panes, "a draggable divider exists")
 
     def test_banner_explains_demo_layout_and_misplaced_root(self):
         app = self.open_app(self.root)

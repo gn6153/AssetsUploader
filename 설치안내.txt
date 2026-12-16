@@ -1,4 +1,4 @@
-AssetsUploader 0.2.9-preview · Windows 실행 안내
+AssetsUploader 0.2.10-preview · Windows 실행 안내
 
 1. AssetsUploader.zip을 작업 PC의 원하는 폴더에 모두 풉니다.
 2. 압축을 푼 AssetsUploader 폴더에서 AssetsUploader.exe를 실행합니다.

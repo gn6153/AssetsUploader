@@ -54,6 +54,7 @@ def install_controls(root, style):
         ("▣", False): checkbox(root, "#7d2a33", "#d9606c", "mixed", "#ffffff"),
         ("▣", True): checkbox(root, "#9a3a45", "#f08a94", "mixed", "#ffffff"),
         ("—", False): checkbox(root, "#17171a", "#3a3a41", "empty", "#9b9ba4"),
+        ("✓", False): checkbox(root, "#3a3a41", "#3a3a41", "checked", "#d0d0d6"),
     }
     root.control_images = []
 

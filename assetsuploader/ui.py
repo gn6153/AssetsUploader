@@ -26,6 +26,7 @@ FOCUS = "#5fd3ee"
 AMBER = "#e3b341"
 GREEN = "#47c183"
 BAD = "#ff5b6a"
+LAZY_INSPECTION = 25  # picking more at once only lists them; scanning waits for the user
 BODY_FONT = ("맑은 고딕", 11)
 CONTROL_FONT = ("맑은 고딕", 10)
 
@@ -227,13 +228,35 @@ def group_cell(group):
     return "보류" if group.error else "✓" if group.files else "—"
 
 
+def group_reason(group):
+    return "폴더 없음" if group.missing_folder else "대상 파일 없음"
+
+
 def status_cell(result):
     if result.status == "정상":
         return "● 정상"
     if result.status == "일부 누락":
-        empty = ", ".join(name for name, group in zip(planner.GROUPS, result.groups) if not group.files and not group.error)
+        empty = ", ".join(f"{name} {group_reason(group)}" for name, group in zip(planner.GROUPS, result.groups)
+                          if not group.files and not group.error)
         return f"● 일부 비어 있음 ({empty})"
+    if result.status == "전송 불가":
+        return "● 전송 불가 · 전송할 파일 없음"
     return f"● {STATUS_LABEL.get(result.status, result.status)}"
+
+
+def detail_text(asset, result, layout):
+    """Everything the list cell cannot fit: which group is empty, why, and where the app looked."""
+    if result is None:
+        return f"{asset.category} / {asset.name} · 아직 검사하지 않았습니다."
+    expected = (layout.rig_folder, layout.proxy_folder, layout.image_folder)
+    parts = []
+    for name, group, folder in zip(planner.GROUPS, result.groups, expected):
+        if group.error:
+            parts.append(f"{name}: 확인 보류 ({group.error})")
+        elif not group.files:
+            parts.append(f"{name}: {group_reason(group)} ({'/'.join(folder)})")
+    head = {"정상": "모든 그룹에 전송할 파일이 있습니다.", "전송 불가": "전송 가능한 파일이 없습니다."}.get(result.status, "")
+    return f"{asset.category} / {asset.name} · {head}{' ' if head and parts else ''}{' · '.join(parts)}"
 
 
 def empty_notice(tree):
@@ -375,6 +398,7 @@ class App:
         self.category = tk.StringVar(value="전체 구분")
         self.queue_filter = tk.StringVar(value="전체")
         self.sidebar_state = None
+        self.inspecting = set()
         self.sidebar_rows = {}
         self.search = tk.StringVar()
         self.source_label = tk.StringVar(value="작업 루트를 먼저 지정하세요.")
@@ -422,14 +446,12 @@ class App:
         self.build_paths(base).grid(row=0, column=0, sticky="ew", pady=(0, 9))
         self.build_banner(base)
 
-        panes = ttk.Frame(base, style="Base.TFrame")
+        panes = self.splitter(base, BG, 10)
         panes.grid(row=2, column=0, sticky="nsew")
-        panes.columnconfigure(0, weight=46, uniform="asset_panes")
-        panes.columnconfigure(1, weight=54, uniform="asset_panes")
-        panes.rowconfigure(0, weight=1)
-        left, right = (panel(panes) for _ in range(2))
-        left.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
-        right.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
+        left, right = panel(panes), panel(panes)
+        panes.add(left, minsize=scaled(self.window, 400), stretch="always")
+        panes.add(right, minsize=scaled(self.window, 420), stretch="always")
+        self.place_sash(panes, lambda width: round(width * 0.46))
         self.build_catalog(left)
         self.build_queue(right)
 
@@ -437,6 +459,8 @@ class App:
         footer.grid(row=3, column=0, sticky="ew", pady=(9, 0))
         self.preview_button = self.command(footer, "전송 미리보기 →", self.preview, primary=True)
         self.preview_button.pack(side="right", padx=12, pady=7)
+        self.inspect_button = self.command(footer, "선택 어셋 검사", self.inspect_pending)
+        self.inspect_button.pack(side="right", pady=7)
         self.progress = ttk.Progressbar(footer, mode="indeterminate", length=110)
         selection = ttk.Frame(footer, padding=(12, 5))
         selection.pack(side="left", fill="x", expand=True)
@@ -445,6 +469,23 @@ class App:
         ttk.Label(selection, textvariable=self.status, style="Subtle.TLabel", wraplength=575).pack(anchor="w")
         self.build_pending_panel(base).grid(row=4, column=0, sticky="ew", pady=(9, 0))
         self.draw_lists()
+
+    def splitter(self, parent, color, width):
+        """A horizontal splitter whose divider the user can drag to resize the panes on either side."""
+        return tk.PanedWindow(parent, orient="horizontal", bg=color, bd=0, sashwidth=scaled(self.window, width),
+                              sashrelief="flat", opaqueresize=True, showhandle=False)
+
+    @staticmethod
+    def place_sash(panes, position):
+        """Put the first divider at its starting position once the splitter has a real width."""
+        placed = []
+
+        def place(event):
+            if not placed and event.width > 100:
+                placed.append(True)
+                panes.after_idle(lambda: panes.sash_place(0, position(event.width), 1))
+
+        panes.bind("<Configure>", place, add=True)
 
     def fit_main_margin(self, event, body):
         if event.widget is not self.window:
@@ -537,6 +578,8 @@ class App:
         self.verify_button.pack(side="right", padx=5)
         self.results_button = ttk.Button(actions, text="최근 결과", command=self.show_results, state="disabled")
         self.results_button.pack(side="right")
+        self.open_share_button = ttk.Button(actions, text="공유 폴더 열기", command=self.open_share, state="disabled")
+        self.open_share_button.pack(side="right", padx=(0, 5))
 
         def toggle():
             if details.winfo_manager():
@@ -554,29 +597,28 @@ class App:
         heading.pack(fill="x", padx=11, pady=(7, 5))
         ttk.Label(heading, text="어셋 탐색", style="Heading.TLabel").pack(side="left")
         self.command(heading, "↻ 새로고침", self.refresh).pack(side="right")
-        body = ttk.Frame(parent)
+        body = self.splitter(parent, PANEL, 8)
         body.pack(fill="both", expand=True)
-        body.columnconfigure(1, weight=1)
-        body.rowconfigure(0, weight=1)
-
-        side = ttk.Frame(body)
-        side.grid(row=0, column=0, sticky="ns", padx=(11, 0), pady=(0, 11))
+        side = ttk.Frame(body, padding=(11, 0, 0, 11))
+        content = ttk.Frame(body)
+        body.add(side, minsize=scaled(self.window, 96), stretch="never")
+        body.add(content, minsize=scaled(self.window, 260), stretch="always")
+        self.place_sash(body, lambda _width: scaled(self.window, 168))
         ttk.Label(side, text="구분", style="Subtle.TLabel").pack(anchor="w", padx=4, pady=(0, 5))
         holder = ttk.Frame(side)
-        holder.pack(fill="y", expand=True)
+        holder.pack(fill="both", expand=True)
         holder.rowconfigure(0, weight=1)
+        holder.columnconfigure(0, weight=1)
         self.category_tree = ttk.Treeview(holder, columns=("count",), show="tree", selectmode="browse", style="Side.Treeview",
                                           height=8)
         self.category_tree.column("#0", width=scaled(self.window, 100), minwidth=scaled(self.window, 70))
         self.category_tree.column("count", width=scaled(self.window, 36), minwidth=scaled(self.window, 30), anchor="e", stretch=False)
-        self.category_tree.grid(row=0, column=0, sticky="ns")
+        self.category_tree.grid(row=0, column=0, sticky="nsew")
         bar = scrollbar(holder, self.category_tree.yview)
         self.category_tree.configure(yscrollcommand=track_scroll(bar))
         bar.grid(row=0, column=1, sticky="ns")
         self.category_tree.bind("<<TreeviewSelect>>", self.select_category)
 
-        content = ttk.Frame(body)
-        content.grid(row=0, column=1, sticky="nsew")
         filters = ttk.Frame(content)
         filters.pack(fill="x", padx=11, pady=(0, 6))
         self.command(filters, "이름 붙여넣기", self.paste).pack(side="right", padx=(6, 0))
@@ -628,7 +670,7 @@ class App:
         self.queue_filters = tk.Frame(parent, bg=PANEL)
         self.queue_filters.pack(fill="x", padx=11, pady=(0, 6))
         columns = (("check", "제거", 44), ("category", "구분", 82), ("name", "어셋명", 110), ("rig", "Rig", 44),
-                   ("proxy", "Proxy", 52), ("image", "Image", 52), ("status", "검사 결과", 205), ("remove", "", 32))
+                   ("proxy", "Proxy", 52), ("image", "Image", 52), ("status", "검사 결과", 235), ("remove", "", 32))
         box, self.queue_tree = table(parent, columns, scroll_x=False, stretch=("category", "name", "status"))
         box.pack(fill="both", expand=True)
         empty_notice(self.queue_tree)
@@ -643,6 +685,15 @@ class App:
                 return "break"
 
         self.queue_tree.bind("<Button-1>", remove_row, add=True)
+
+        def explain(_event):
+            selected = self.queue_tree.selection()
+            if selected and (asset := self.queue_rows.get(selected[0])) is not None:
+                self.status.set(detail_text(asset, self.picked.get(asset), self.layout))
+
+        # Only the user's own clicks and arrow keys; redrawing the list re-selects rows and must not overwrite messages.
+        for sequence in ("<ButtonRelease-1>", "<KeyRelease-Up>", "<KeyRelease-Down>"):
+            self.queue_tree.bind(sequence, explain, add=True)
         self.bind_path_menu(self.queue_tree, self.queue_rows)
 
     def render_status_tabs(self, counts):
@@ -675,7 +726,8 @@ class App:
                 widget.bind("<Button-1>", lambda _event, value=key: choose(value))
 
     def bind_path_menu(self, tree, rows):
-        menu = tk.Menu(self.window, tearoff=False, bg=PANEL, fg=INK, activebackground="#2a2a30", activeforeground=INK)
+        menu = tk.Menu(self.window, tearoff=False, bg=PANEL, fg=INK, activebackground="#2a2a30", activeforeground=INK,
+                       disabledforeground=AMBER, font=("맑은 고딕", 10), borderwidth=1, relief="solid")
 
         def popup(event, keyboard=False):
             if not self.project:
@@ -685,8 +737,13 @@ class App:
                 return
             path = rows[row].source(self.project_path, self.layout)
             menu.delete(0, "end")
-            menu.add_command(label="탐색기에서 열기", command=lambda: show_path(self.window, path))
-            menu.add_command(label="경로 복사", command=lambda: self.copy_text(str(path)))
+            asset = rows[row]
+            menu.add_command(label=f"  {asset.category} / {asset.name}  ", state="disabled", font=("맑은 고딕", 10, "bold"))
+            menu.add_separator()
+            menu.add_command(label="  원본 폴더를 탐색기에서 열기  ", command=lambda: show_path(self.window, path))
+            menu.add_command(label="  원본 경로 복사  ", command=lambda: self.copy_text(str(path)))
+            tree.selection_set(row)
+            tree.focus(row)
             x, y = event.x_root, event.y_root
             if keyboard and (bounds := tree.bbox(row)):
                 x, y = tree.winfo_rootx() + bounds[0], tree.winfo_rooty() + bounds[1] + bounds[3]
@@ -699,12 +756,16 @@ class App:
         tree.bind("<Button-3>", popup)
         tree.bind("<Shift-F10>", lambda event: popup(event, True))
 
+    def open_share(self):
+        if self.transfer_paths is not None:
+            show_path(self.window, self.transfer_paths.target_root)
+
     def copy_text(self, text):
         self.window.clipboard_clear()
         self.window.clipboard_append(text)
         self.status.set("클립보드에 복사했습니다.")
 
-    def run(self, label, task, done, parent=None, ended=None, failed=None, *, loading_root=False):
+    def run(self, label, task, done, parent=None, ended=None, failed=None, *, loading_root=False, spinner=True):
         if self.busy and not (self.loading_root and loading_root):
             return
         self.task_id += 1
@@ -714,7 +775,7 @@ class App:
         for control in self.controls:
             control.state(["!disabled" if loading_root and control is self.root_button else "disabled"])
         self.status.set(label)
-        if not self.progress.winfo_manager():
+        if spinner and not self.progress.winfo_manager():
             self.progress.pack(side="right", padx=8)
             self.progress.start(14)
 
@@ -863,16 +924,10 @@ class App:
 
         def read_root():
             names, errors = catalog.projects(path, self.layout)
-            first = catalog.Catalog((), (), {})
-            if names:
-                try:
-                    first = catalog.read_catalog(path / names[0], self.layout)
-                except OSError as error:
-                    first = catalog.Catalog((), (), {self.layout.catalog_folder: str(error)})
-            return names, errors, first, path.resolve(strict=True), not names and catalog.is_project(path, self.layout)
+            return names, errors, path.resolve(strict=True), not names and catalog.is_project(path, self.layout)
 
         def loaded(value):
-            names, errors, first, resolved_root, too_low = value
+            names, errors, resolved_root, too_low = value
             warning = ""
             try:
                 self.settings.remember(path, resolved_root=resolved_root)
@@ -881,9 +936,9 @@ class App:
             self.work_root = path
             self.path_entry.set(str(path))
             self.project_box.configure(values=names)
-            self.set_project(names[0] if names else "", first)
+            self.set_project("", catalog.Catalog((), (), {}))
             extra = f" · 조회 실패 {', '.join(errors)}" if errors else ""
-            text = f"프로젝트 {len(names)}개{extra}" if not warning else warning
+            text = (f"프로젝트 {len(names)}개{extra} · 프로젝트를 선택하면 어셋 목록을 읽습니다" if names else f"프로젝트 0개{extra}") if not warning else warning
             self.hide_banner()
             if too_low:
                 self.show_banner("warn", f"선택한 폴더 안에 '{self.layout.catalog_folder}'가 있습니다. 이 폴더는 프로젝트입니다. "
@@ -1000,7 +1055,8 @@ class App:
                  ("checked",) if asset in self.picked else ()) for asset in shown)
         fill_rows(self.catalog_tree, rows, self.catalog_rows)
         show_empty(self.catalog_tree, "" if shown else (
-            "프로젝트가 없습니다.\n작업 루트와 폴더 프로필을 확인하세요." if not self.project else "표시할 어셋이 없습니다."))
+            (("프로젝트를 선택하세요.\n위쪽 프로젝트 목록에서 고르면 어셋을 읽습니다." if self.project_box.cget("values") else
+              "프로젝트가 없습니다.\n작업 루트와 폴더 프로필을 확인하세요.") if not self.project else "표시할 어셋이 없습니다.")))
         check_heading(self.catalog_tree, sum(asset in self.picked for asset in shown), len(shown))
 
         shown_queue = self.visible_queue()
@@ -1009,7 +1065,7 @@ class App:
             result = self.picked[asset]
             tags = ("checked",) if asset in self.marked else ()
             if result is None:
-                cells = ("…", "…", "…", "● 검사 중")
+                cells = ("…", "…", "…", "● 검사 중" if asset in self.inspecting else "○ 검사 전")
             else:
                 cells = (*(group_cell(group) for group in result.groups), status_cell(result))
                 if result.status == "전송 불가":
@@ -1023,9 +1079,12 @@ class App:
         check_heading(self.queue_tree, sum(asset in self.marked for asset in shown_queue), len(shown_queue))
         self.queue_title.set(str(len(self.picked)))
         partial, empty = states["일부 누락"], states["전송 불가"]
-        notes = (f" · 일부 비어 있음 {partial}개" if partial else "") + (f" · 전부 비어 있음 {empty}개" if empty else "")
+        waiting = sum(result is None and asset not in self.inspecting for asset, result in self.picked.items())
+        notes = ((f" · 일부 비어 있음 {partial}개" if partial else "") + (f" · 전부 비어 있음 {empty}개" if empty else "")
+                 + (f" · 검사 전 {waiting:,}개" if waiting else ""))
         self.selection_summary.set(f"{len(self.picked)}개 어셋 · {len(counts)}개 구분{notes}")
         held = any(result.state == transfer.State.HELD for result in self.transfer_results)
+        self.inspect_button.state(["!disabled" if waiting and not self.busy else "disabled"])
         self.preview_button.state(["!disabled" if self.picked and not self.busy and not held else "disabled"])
         self.remove_button.state(["!disabled" if self.marked and not self.busy else "disabled"])
 
@@ -1036,7 +1095,11 @@ class App:
             new = tuple(asset for asset in assets if asset not in self.picked)
             if new:
                 self.picked.update(dict.fromkeys(new))
-                self.inspect_assets(new, self.picked.update)
+                if len(new) <= LAZY_INSPECTION:
+                    self.inspect_assets(new, self.picked.update)
+                else:
+                    self.status.set(f"어셋 {len(new):,}개를 담았습니다. 검사는 하지 않았습니다. "
+                                    "'선택 어셋 검사'를 누르거나 전송 미리보기에서 검사합니다.")
         else:
             for asset in assets:
                 self.picked.pop(asset, None)
@@ -1080,20 +1143,31 @@ class App:
 
     def inspect_assets(self, assets, callback, parent=None, ended=None):
         project = self.project_path
+        self.inspecting.update(assets)
 
         def loaded(results):
             self.status.set(f"{len(results)}개 어셋 검사 완료" + self.catalog_warning())
             callback(results)
 
-        self.run(f"{len(assets)}개 어셋 검사 중…", lambda: {asset: planner.inspect(project, asset, self.layout) for asset in assets},
-                 loaded, parent, ended)
+        def finished():
+            self.inspecting.difference_update(assets)
+            if ended is not None:
+                ended()
+
+        self.run(f"{len(assets):,}개 어셋 검사 중…", lambda: {asset: planner.inspect(project, asset, self.layout) for asset in assets},
+                 loaded, parent, finished)
+
+    def inspect_pending(self):
+        pending = tuple(asset for asset, result in self.picked.items() if result is None and asset not in self.inspecting)
+        if pending and not self.busy:
+            self.inspect_assets(pending, self.picked.update)
 
     def refresh(self):
         if not self.project:
             if self.path_entry.get():
                 self.load_root()
             return
-        project, chosen = self.project_path, tuple(self.picked)
+        project, chosen = self.project_path, tuple(asset for asset, result in self.picked.items() if result is not None)
 
         def read():
             inventory = catalog.read_catalog(project, self.layout)
@@ -1171,7 +1245,7 @@ class App:
         if not merge:
             self.transfer_results = ()
         self.cancel_button.state(["!disabled"])
-        for button in (self.retry_button, self.verify_button, self.results_button):
+        for button in (self.retry_button, self.verify_button, self.results_button, self.open_share_button):
             button.state(["disabled"])
 
         def render():
@@ -1235,6 +1309,7 @@ class App:
             self.retry_button.state(["!disabled" if counts[transfer.State.FAILED] else "disabled"])
             self.verify_button.state(["!disabled" if counts[transfer.State.HELD] else "disabled"])
             self.results_button.state(["!disabled"])
+            self.open_share_button.state(["!disabled"])
 
         def finished():
             self.transfer_cancel = None
@@ -1245,7 +1320,7 @@ class App:
         transfer_label = "보류 파일 확인 중…" if verify else "전송 중…"
         self.transfer_current.set(transfer_label)
         self.run(transfer_label, lambda: transfer.run(paths, items, cancel, lambda *event: notices.put(event),
-                                                       verify=verify), completed, ended=finished)
+                                                       verify=verify), completed, ended=finished, spinner=False)
         render()
 
     def show_results(self):
@@ -1402,7 +1477,8 @@ class PreviewDialog:
         self.window = tk.Toplevel(app.window, background=BG)
         self.window.title("전송 확인")
         self.window.transient(app.window)
-        fit_window(self.window, 860, 560, 745, 510)
+        self.base_height = 560 + 28 * (min(len(results), 10) - 3 if len(results) > 3 else 0)
+        fit_window(self.window, 860, self.base_height, 745, 510)
         self.status = tk.StringVar()
         self.notice = tk.StringVar()
         self.details = tk.StringVar()
@@ -1468,7 +1544,7 @@ class PreviewDialog:
         commands = ttk.Frame(body)
         commands.pack(fill="x", pady=(3, 6))
         self.review_commands = commands
-        ttk.Label(commands, text="누락 및 보류 어셋", style="Heading.TLabel").pack(side="left")
+        ttk.Label(commands, text="전송 대상 확인", style="Heading.TLabel").pack(side="left")
         self.rescan = ttk.Button(commands, text="다시 검사", command=self.refresh)
         self.rescan.pack(side="right")
         self.select_all = ttk.Button(commands, text="일부 비어 있음 모두 포함", command=lambda: self.choose_all(True))
@@ -1477,7 +1553,7 @@ class PreviewDialog:
         self.deselect_all.pack(side="right")
         ttk.Label(body, textvariable=self.notice, style="Subtle.TLabel", wraplength=705).pack(fill="x")
         box, self.tree = table(body, (("check", "포함", 52), ("name", "구분 · 어셋", 170), ("rig", "Rig", 48),
-                                     ("proxy", "Proxy", 56), ("image", "Image", 56), ("status", "검사 결과", 200),
+                                     ("proxy", "Proxy", 56), ("image", "Image", 56), ("status", "검사 결과", 235),
                                      ("files", "파일", 56), ("size", "용량", 80)),
                                height=3, scroll_x=False)
         box.pack(fill="both", expand=True)
@@ -1500,6 +1576,8 @@ class PreviewDialog:
         self.window.bind("<Escape>", lambda _event: self.window.destroy())
         self.window.grab_set()
         self.draw()
+        self.notice.set("정상 어셋은 자동으로 포함됩니다. 일부 비어 있음 어셋은 '포함'을 체크해야 전송되고, 전송 불가·보류는 제외됩니다. "
+                        "전송 목록 화면의 체크는 '선택 비우기'에만 쓰며 여기와 무관합니다.")
         self.window.after_idle(lambda: dark_title_bar(self.window))
 
     def draw(self):
@@ -1524,7 +1602,7 @@ class PreviewDialog:
         ready = sum(result.status == "정상" for result in self.results.values())
         for variable, value in zip(self.metrics, (str(len(chosen)), f"{count:,}", f"{size / (1024 ** 2):,.2f} MiB")):
             variable.set(value)
-        self.status.set(f"정상 {ready}개 · 일부 비어 있음 승인 {len(self.approved)}개 · 제외·보류 {len(self.results) - len(chosen)}개")
+        self.status.set(f"전송 목록 {len(self.results)}개 · 정상 {ready}개 · 일부 비어 있음 승인 {len(self.approved)}개 · 제외·보류 {len(self.results) - len(chosen)}개")
         self.draw_rows()
         partial = any(result.status == "일부 누락" for result in self.results.values())
         self.select_all.state(["!disabled" if partial and not self.app.busy else "disabled"])
@@ -1535,15 +1613,13 @@ class PreviewDialog:
     def draw_rows(self):
         rows = []
         for asset, result in self.results.items():
-            if result.status == "정상":
-                continue
-            checked = mark(asset in self.approved) if result.status == "일부 누락" else "—"
+            checked = mark(asset in self.approved) if result.status == "일부 누락" else ("✓" if result.status == "정상" else "—")
             files = [item for group in result.groups for item in group.files]
             rows.append((asset, (checked, f"{asset.category}  ·  {asset.name}", *(group_cell(group) for group in result.groups),
                                  status_cell(result), f"{len(files):,}", size_text(sum(item.size for item in files))),
-                         ("bad",) if result.status == "전송 불가" else ("warning",)))
+                         ("bad",) if result.status == "전송 불가" else ("warning",) if result.status != "정상" else ()))
         fill_rows(self.tree, rows, self.rows)
-        show_empty(self.tree, "" if rows else "비어 있거나 보류된 어셋이 없습니다.")
+        show_empty(self.tree, "" if rows else "전송 목록이 비어 있습니다.")
         if self.detail_panel.winfo_manager():
             self.draw_details()
 
@@ -1551,11 +1627,11 @@ class PreviewDialog:
         if self.detail_panel.winfo_manager():
             self.detail_panel.pack_forget()
             self.detail_button.configure(text="파일별 목적지 보기")
-            height = 560
+            height = self.base_height
         else:
             self.detail_panel.pack(fill="both", expand=True)
             self.detail_button.configure(text="파일별 목적지 접기")
-            height = 760
+            height = self.base_height + 200
             self.draw_details()
         height = min(scaled(self.window, height), self.window.winfo_screenheight() - 85)
         self.window.geometry(f"{self.window.winfo_width()}x{height}")
