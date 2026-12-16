@@ -134,6 +134,26 @@ class ScreenTests(unittest.TestCase):
         self.assertTrue(all(group.missing_folder for group in result.groups))
         self.assertIn("폴더 없음", ui.detail_text(asset, result, app.layout))
 
+    def test_star_shows_saved_share_and_header_checks_all_partial(self):
+        app = self.open_app(self.root)
+        share = r"\\example.invalid\delivery"
+        app.share.set(share)
+        self.assertEqual(app.star_button.cget("text"), "☆ 즐겨찾기 저장")
+        app.save_favorite()
+        self.window.update()
+        self.assertEqual(app.star_button.cget("text"), "★ 즐겨찾기됨")
+        app.share.set(share + r"\other")
+        self.assertEqual(app.star_button.cget("text"), "☆ 즐겨찾기 저장")
+        self.pick("Rabbit", "Turtle", "Forest")
+        dialog = ui.PreviewDialog(app, planner.unc_path(share), dict(app.picked))
+        self.addCleanup(dialog.window.destroy)
+        self.window.update()
+        self.assertFalse(dialog.all_approved())
+        dialog.choose_all(not dialog.all_approved())
+        self.assertTrue(dialog.all_approved())
+        dialog.choose_all(not dialog.all_approved())
+        self.assertFalse(dialog.approved)
+
     def test_panes_can_be_resized(self):
         app = self.open_app(self.root)
         panes = [w for w in app.window.winfo_children()[0].winfo_children() if isinstance(w, tk.PanedWindow)]

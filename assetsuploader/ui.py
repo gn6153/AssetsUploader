@@ -61,10 +61,11 @@ def button_styles(style, root):
         ("Quiet.TButton", PANEL, "#34343b", "#26262b", PANEL, FOCUS),
         ("Chip.TButton", INSET, "#26262b", "#26262b", "#4a4a52", FOCUS),
         ("Active.Chip.TButton", "#1b1b1f", "#2c2c32", "#34343b", "#6a6a73", FOCUS),
+        ("Starred.TButton", "#2a2110", "#35290f", "#1f190b", AMBER, FOCUS),
         ("Primary.TButton", "#e5192b", "#f0283a", "#b81322", "#e5192b", "#8fe3f7"),
     )
     for name, base, hover, pressed, edge, focus in variants:
-        normal_text = FOCUS if name == "Active.Chip.TButton" else INK
+        normal_text = FOCUS if name == "Active.Chip.TButton" else AMBER if name == "Starred.TButton" else INK
         padding = (scaled(root, 8), max(4, scaled(root, 4)))
         style.configure(name, font=CONTROL_FONT, padding=padding, width=0, background=base, foreground=normal_text,
                         borderwidth=1, relief="solid", bordercolor=edge, lightcolor=edge, darkcolor=edge)
@@ -392,6 +393,7 @@ class App:
         self.task_id = 0
         self.controls = []
         self.queue_filter_state = None
+        self.log_filter_state = None
         self.path_entry = tk.StringVar(value=str(initial_root or settings.source))
         self.project_entry = tk.StringVar()
         self.share = tk.StringVar()
@@ -515,7 +517,9 @@ class App:
         self.controls.append(self.favorite_box)
         self.favorite_box.grid(row=0, column=7, sticky="ew")
         self.command(row, "폴더 선택", self.choose_share).grid(row=0, column=8, padx=(7, 0))
-        self.command(row, "☆ 즐겨찾기 저장", self.save_favorite).grid(row=0, column=9, padx=(6, 0))
+        self.star_button = self.command(row, "☆ 즐겨찾기 저장", self.save_favorite)
+        self.star_button.grid(row=0, column=9, padx=(6, 0))
+        self.share.trace_add("write", lambda *_: self.update_star())
         self.root_button = self.command(row, "⚙ 루트 설정", self.root_settings)
         self.root_button.grid(row=0, column=10, padx=(12, 0))
         return section
@@ -558,6 +562,8 @@ class App:
         disclosure.pack(side="right")
         self.cancel_button = ttk.Button(heading, text="전송 취소", command=self.cancel_transfer, state="disabled")
         self.cancel_button.pack(side="right", padx=4)
+        self.open_share_button = ttk.Button(heading, text="전송된 폴더 경로 보기", command=self.open_share, state="disabled")
+        self.open_share_button.pack(side="right")
         progress = ttk.Frame(section, padding=(12, 0, 12, 7))
         progress.pack(fill="x")
         self.transfer_progress = tk.StringVar(value="0% · 0 / 0개 처리")
@@ -570,16 +576,24 @@ class App:
         details = ttk.Frame(section)
         self.transfer_current = tk.StringVar(value="대기 항목이 없습니다.")
         ttk.Label(details, textvariable=self.transfer_current, wraplength=800, padding=(12, 4)).pack(anchor="w")
+        self.log_entries = {}
+        self.log_filter = "전체"
+        self.log_dirty = False
+        self.log_chips = ttk.Frame(details, padding=(12, 0))
+        self.log_chips.pack(fill="x")
+        box, self.log_tree = table(details, (("state", "상태", 88), ("path", "어셋 / 상대 경로", 470), ("details", "상세", 330)),
+                                   height=5, stretch=("path", "details"))
+        box.pack(fill="x", padx=12, pady=(4, 0))
+        self.log_tree.tag_configure("active", foreground=FOCUS)
         actions = ttk.Frame(details, padding=(12, 5))
         actions.pack(fill="x")
         self.retry_button = ttk.Button(actions, text="실패 파일 재시도", command=self.retry, state="disabled")
         self.retry_button.pack(side="right")
         self.verify_button = ttk.Button(actions, text="보류 파일 확인", command=self.verify, state="disabled")
         self.verify_button.pack(side="right", padx=5)
-        self.results_button = ttk.Button(actions, text="최근 결과", command=self.show_results, state="disabled")
-        self.results_button.pack(side="right")
-        self.open_share_button = ttk.Button(actions, text="공유 폴더 열기", command=self.open_share, state="disabled")
-        self.open_share_button.pack(side="right", padx=(0, 5))
+        self.copy_updates_button = ttk.Button(actions, text="업데이트 어셋 복사", command=self.copy_updates, state="disabled")
+        self.copy_updates_button.pack(side="right")
+        self.render_log()
 
         def toggle():
             if details.winfo_manager():
@@ -986,6 +1000,15 @@ class App:
         current = values.get("current", "")
         self.favorite_box.configure(values=values.get("paths", ()))
         self.share.set(current)
+        self.update_star()
+
+    def update_star(self):
+        saved = self.settings.favorites(self.work_root, self.project).get("paths", ()) if self.project else ()
+        text = self.share.get().strip().strip('"')
+        known = {os.path.normcase(str(value)).rstrip("\\") for value in saved}
+        starred = bool(text) and os.path.normcase(text).rstrip("\\") in known
+        self.star_button.configure(text="★ 즐겨찾기됨" if starred else "☆ 즐겨찾기 저장",
+                                   style="Starred.TButton" if starred else "TButton")
 
     def select_favorite(self, _event):
         self.save_favorite()
@@ -1245,8 +1268,12 @@ class App:
         if not merge:
             self.transfer_results = ()
         self.cancel_button.state(["!disabled"])
-        for button in (self.retry_button, self.verify_button, self.results_button, self.open_share_button):
+        for button in (self.retry_button, self.verify_button, self.copy_updates_button, self.open_share_button):
             button.state(["disabled"])
+        if not merge:
+            self.log_entries.clear()
+        for value in items:
+            self.log_set(value.item if verify else value, "대기")
 
         def render():
             nonlocal active, processed, completed_units, current_units, current_extra, total_units
@@ -1257,6 +1284,7 @@ class App:
                     break
                 if event == "start":
                     active = value
+                    self.log_set(value, "전송 중")
                 elif event == "bytes":
                     current_units += value
                 elif event == "budget":
@@ -1264,12 +1292,14 @@ class App:
                     current_extra = value
                 else:
                     states[value.state] += 1
+                    self.log_set(value.item, value.state, value.note)
                     processed += 1
                     completed_units += max(1, value.item.file.size * 2) + current_extra
                     current_units = current_extra = 0
                     active = None
             working = self.transfer_cancel is cancel
             ended = not working
+            self.render_log()
             units = completed_units + current_units
             ratio = (processed / total if verify else units / total_units)
             if working:
@@ -1302,13 +1332,16 @@ class App:
             combined = {result.item: result for result in previous}
             combined.update((result.item, result) for result in results)
             self.transfer_results = tuple(combined.values())
+            for result in results:
+                self.log_set(result.item, result.state, result.note)
+            self.render_log(force=True)
             counts = Counter(result.state for result in self.transfer_results)
             label = " · ".join(f"{state} {counts[state]}개" for state in transfer.State if counts[state])
             self.transfer_current.set(label)
             self.status.set(label)
             self.retry_button.state(["!disabled" if counts[transfer.State.FAILED] else "disabled"])
             self.verify_button.state(["!disabled" if counts[transfer.State.HELD] else "disabled"])
-            self.results_button.state(["!disabled"])
+            self.copy_updates_button.state(["!disabled" if transfer.update_lines(self.transfer_results) else "disabled"])
             self.open_share_button.state(["!disabled"])
 
         def finished():
@@ -1323,33 +1356,49 @@ class App:
                                                        verify=verify), completed, ended=finished, spinner=False)
         render()
 
-    def show_results(self):
-        window = tk.Toplevel(self.window, background=BG)
-        window.title("최근 전송 결과")
-        window.transient(self.window)
-        fit_window(window, 940, 475, 590, 315)
-        body = ttk.Frame(window, padding=12)
-        body.pack(fill="both", expand=True)
-        buttons = ttk.Frame(body)
-        buttons.pack(side="bottom", fill="x", pady=(8, 0))
-        ttk.Button(buttons, text="닫기", command=window.destroy).pack(side="right")
+    def copy_updates(self):
         lines = transfer.update_lines(self.transfer_results)
-        ttk.Button(buttons, text="업데이트 어셋 복사", command=lambda: self.copy_text(lines),
-                   state="normal" if lines else "disabled").pack(side="left")
-        counts = Counter(result.state for result in self.transfer_results)
-        ttk.Label(body, text="  ·  ".join(f"{state} {counts[state]}개" for state in transfer.State if counts[state]),
-                  style="Heading.TLabel").pack(side="top", anchor="w", pady=(0, 8))
-        box, tree = table(body, (("state", "상태", 88), ("path", "어셋 / 상대 경로", 470), ("details", "상세", 330)),
-                          stretch=("path", "details"))
-        box.pack(fill="both", expand=True)
-        tags = {transfer.State.FAILED: "bad", transfer.State.HELD: "warning", transfer.State.CANCELLED: "muted",
-                transfer.State.SKIPPED: "muted"}
-        for result in self.transfer_results:
-            item = result.item
-            tree.insert("", "end", values=(result.state, f"{item.asset.category} / {item.asset.name} / {item.file.relative}",
-                                             result.note), tags=(tags.get(result.state, ""),))
-        window.bind("<Escape>", lambda _event: window.destroy())
-        window.grab_set()
+        if lines:
+            self.copy_text(lines)
+            self.status.set("업데이트 어셋 목록을 복사했습니다.")
+
+    def log_set(self, item, state, note=""):
+        entry = (str(state), f"{item.asset.category} / {item.asset.name} / {item.file.relative}", note)
+        if self.log_entries.get(item) != entry:
+            self.log_entries[item] = entry
+            self.log_dirty = True
+
+    def render_log(self, force=False):
+        if not (self.log_dirty or force or self.log_filter_state is None):
+            return
+        self.log_dirty = False
+        counts = Counter(entry[0] for entry in self.log_entries.values())
+        groups = (("전체", None), ("대기", "대기"), ("전송 중", "전송 중"), ("완료", str(transfer.State.DONE)),
+                  ("실패", str(transfer.State.FAILED)), ("보류", str(transfer.State.HELD)))
+        numbers = {label: (len(self.log_entries) if key is None else counts[key]) for label, key in groups}
+        state = (self.log_filter, tuple(numbers.values()))
+        if state != self.log_filter_state:
+            self.log_filter_state = state
+            for child in self.log_chips.winfo_children():
+                child.destroy()
+            for label, _key in groups:
+                ttk.Button(self.log_chips, text=f"{label} {numbers[label]}", width=0,
+                           style="Active.Chip.TButton" if label == self.log_filter else "Chip.TButton",
+                           command=lambda value=label: self.set_log_filter(value)).pack(side="left", padx=(0, 5), pady=(0, 3))
+        key = dict(groups)[self.log_filter]
+        tags = {str(transfer.State.FAILED): "bad", str(transfer.State.HELD): "warning", str(transfer.State.CANCELLED): "muted",
+                str(transfer.State.SKIPPED): "muted", "대기": "muted", "전송 중": "active"}
+        tree = self.log_tree
+        top = tree.yview()[0]
+        tree.delete(*tree.get_children())
+        for entry in self.log_entries.values():
+            if key is None or entry[0] == key:
+                tree.insert("", "end", values=entry, tags=(tags.get(entry[0], ""),))
+        tree.yview_moveto(top)
+
+    def set_log_filter(self, value):
+        self.log_filter = value
+        self.render_log(force=True)
 
 
 class PasteDialog:
@@ -1560,6 +1609,7 @@ class PreviewDialog:
         empty_notice(self.tree)
         self.tree.bind("<<TreeviewSelect>>", self.select_details)
         bind_checks(self.tree, self.toggle)
+        self.tree.heading("#0", command=lambda: self.choose_all(not self.all_approved()))
 
         self.detail_button = ttk.Button(body, text="파일별 목적지 보기", style="Quiet.TButton", command=self.toggle_details)
         self.detail_button.pack(anchor="w", pady=(3, 0))
@@ -1619,6 +1669,8 @@ class PreviewDialog:
                                  status_cell(result), f"{len(files):,}", size_text(sum(item.size for item in files))),
                          ("bad",) if result.status == "전송 불가" else ("warning",) if result.status != "정상" else ()))
         fill_rows(self.tree, rows, self.rows)
+        partial = [asset for asset, result in self.results.items() if result.status == "일부 누락"]
+        check_heading(self.tree, sum(asset in self.approved for asset in partial), len(partial))
         show_empty(self.tree, "" if rows else "전송 목록이 비어 있습니다.")
         if self.detail_panel.winfo_manager():
             self.draw_details()
@@ -1666,6 +1718,10 @@ class PreviewDialog:
             self.approved.symmetric_difference_update((asset,))
             self.allow_empty.set(False)
             self.draw()
+
+    def all_approved(self):
+        partial = {asset for asset, result in self.results.items() if result.status == "일부 누락"}
+        return bool(partial) and partial <= self.approved
 
     def choose_all(self, approve):
         self.approved = {asset for asset, result in self.results.items() if result.status == "일부 누락"} if approve else set()
