@@ -13,6 +13,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from assetsuploader.layout import LOCAL_LAYOUT, read_layout  # noqa: E402
+from tools.collect_licenses import collect as collect_licenses  # noqa: E402
 
 
 NAME = "AssetsUploader"
@@ -90,6 +91,12 @@ def main():
         manual = package / MANUAL
         shutil.copyfile(root / MANUAL, manual)
         files = [executable, exe_checksum, manual]
+        # License notices and texts go into the ZIP next to the EXE. The build stops if the inventory cannot be made.
+        notices = package / "THIRD_PARTY_NOTICES.txt"
+        shutil.copyfile(root / "THIRD_PARTY_NOTICES.txt", notices)
+        if not collect_licenses(package, executable).is_file():
+            raise RuntimeError("The license inventory could not be created.")
+        files += [notices] + sorted(p for p in (package / "licenses").rglob("*") if p.is_file())
         if internal is not None:
             profile = package / LOCAL_LAYOUT
             shutil.copyfile(internal, profile)
@@ -97,7 +104,7 @@ def main():
         archive_path = work / f"{NAME}.zip"
         with ZipFile(archive_path, "w", compression=ZIP_DEFLATED) as archive:
             for path in files:
-                archive.write(path, arcname=f"{NAME}/{path.name}")
+                archive.write(path, arcname=f"{NAME}/{path.relative_to(package).as_posix()}")
         archive_checksum = write_checksum(archive_path)
 
         extracted = work / "verify"
@@ -117,7 +124,9 @@ def main():
         release = dist / NAME
         release.mkdir(parents=True, exist_ok=True)
         for path in files:
-            publish_copy(path, release / path.name)
+            target = release / path.relative_to(package)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            publish_copy(path, target)
         publish_copy(archive_path, dist / archive_path.name)
         publish_copy(archive_checksum, dist / archive_checksum.name)
     print(dist / f"{NAME}.zip")

@@ -102,9 +102,10 @@ def unsafe_address(text):
 def content_findings(path, data, markers):
     if any(marker in normalized(path) for marker in markers):
         yield "0: local identifier in filename"
+    if hashlib.sha256(data).hexdigest() in reviewed_binaries():
+        return  # a person reviewed this exact content (binary, or a confirmed false positive); any change blocks it again
     if b"\0" in data:
-        if hashlib.sha256(data).hexdigest() not in reviewed_binaries():
-            yield "0: binary file requires review before tracking"
+        yield "0: binary file requires review before tracking"
         return
     try:
         contents = data.decode("utf-8-sig")
