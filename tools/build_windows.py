@@ -71,6 +71,7 @@ def main():
     if internal is not None:
         read_layout(internal)  # reject an invalid profile before spending time on the build
     root = Path(__file__).resolve().parents[1]
+    icon = root / "assetsuploader" / "assets" / "AssetsUploader.ico"
     build_dir = root / "build" / "packaging"
     build_dir.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="package-", dir=build_dir) as location:
@@ -79,6 +80,7 @@ def main():
         subprocess.run([
             sys.executable, "-m", "PyInstaller", "--onefile", "--console", "--noupx",
             "--hide-console", "hide-early", "--noconfirm", "--name", NAME,
+            "--icon", str(icon), "--add-data", f"{icon}{os.pathsep}assetsuploader/assets",
             "--paths", str(root), "--workpath", str(work / "work"), "--specpath", str(work),
             "--distpath", str(package), str(root / "tools" / "app_entry.py"),
         ], cwd=root, env=build_environment(work), check=True)

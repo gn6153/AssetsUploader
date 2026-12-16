@@ -1,0 +1,6 @@
+# Binary files a person has reviewed and approved for the public repository.
+# Format: <SHA-256>  <path>. The check matches the hash, so changed content is blocked again.
+# Add a line only after looking at the file and its metadata for company or personal information.
+b44470eccedc83828e60f5109a79620b22ca41a6cbd58e85bf2a3005cba1338f  assetsuploader/assets/AssetsUploader.ico
+b44470eccedc83828e60f5109a79620b22ca41a6cbd58e85bf2a3005cba1338f  design/icon/ICO/AssetsUploader.ico
+7b7976b91b90ad68b2a09f4d8cc2bc7c8800c6979057117a47cb3a58b6870b40  design/icon/PNG/AssetsUploader.png

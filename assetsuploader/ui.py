@@ -9,6 +9,7 @@ import tkinter as tk
 from tkinter import filedialog, font, messagebox, ttk
 
 from . import catalog, comparison, planner, transfer
+from .branding import apply_icon
 from .controls import install_controls
 from .layout import DEMO_LAYOUT, install_layout
 
@@ -359,6 +360,7 @@ class App:
     def create_widgets(self):
         install_theme(self.window)
         self.window.title("AssetsUploader")
+        apply_icon(self.window)
         fit_window(self.window, 1440, 875, 930, 650)
 
         top = ttk.Frame(self.window, style="Inset.TFrame")

@@ -25,6 +25,7 @@ htmlcov/
 /.local/
 /local_test/
 /internal/
+/design/시안/
 /docs/private/
 /tests/private/
 /tests/manual/

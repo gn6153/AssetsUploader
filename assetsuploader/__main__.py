@@ -6,6 +6,7 @@ import tkinter as tk
 from tkinter import messagebox
 
 from . import __version__
+from .branding import set_app_id
 from .layout import DEMO_LAYOUT, load_layout
 from .settings import Settings, user_settings_path
 from .ui import App, enable_dpi_awareness
@@ -36,6 +37,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="앱과 Tcl/Tk 실행 환경 검사")
     args = parser.parse_args()
     enable_dpi_awareness()
+    set_app_id()
     if args.check:
         try:
             return check_runtime()

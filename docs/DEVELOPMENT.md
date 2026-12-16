@@ -30,6 +30,8 @@ dist/
 
 배포 ZIP에는 위 `AssetsUploader` 폴더가 들어간다. 작업자에게는 ZIP을 전달한다. 실제 빌드 검증과 환경은 [시험 기록](TEST_GUIDE.md#미리보기-시험-기록)을 참조한다.
 
+빌드는 `assetsuploader/assets/AssetsUploader.ico`를 EXE 아이콘과 실행 시 창 아이콘 데이터로 포함한다. 원본 이미지는 `design/icon`에 있다. 화면 시안은 `design/시안`에 두며 Git에서 제외한다.
+
 ## 사내용 빌드
 
 작업자에게 프로필 파일을 따로 전달하지 않으려면 `python -B tools/build_windows.py --internal-profile layout.local.json`으로 사내용 ZIP을 만든다. 프로필은 EXE 안이 아니라 EXE 옆에 `layout.local.json`으로 들어가고, 결과는 공개용과 같은 `dist`에 기록하므로 마지막에 만든 쪽이 남는다. 빌드 마지막 줄이 `INTERNAL`인지 `PUBLIC`인지 알려 준다. 프로필 형식을 먼저 검증하고, 압축을 푼 EXE의 `--check`가 `profile: local`을 출력해야 빌드가 끝난다. 옵션 없이 빌드하는 공개용은 `profile: demo`여야 하며 프로필이 섞이면 빌드가 실패한다. `dist`는 Git에서 제외한다. 공개용 EXE나 ZIP을 올리기 전에는 옵션 없이 다시 빌드해 `PUBLIC`임을 확인한다. 사내용 ZIP은 회사 폴더 규칙을 포함하므로 공개하지 않고 사내 채널로만 전달한다.
@@ -55,6 +57,8 @@ python -B tools/check_public_files.py --history
 ```
 
 훅은 커밋할 때 인덱스를, 푸시할 때 로컬 참조에서 도달할 수 있는 이력을 검사한다. 검사에서 실제 회사 식별자를 찾으면 파일 위치와 유형만 표시한다. 자동 검사로 찾지 못하는 식별자나 바이너리 내부는 사람이 검토한다. 첫 커밋에 훅을 넣을 때는 `git add --chmod=+x .githooks/pre-commit .githooks/pre-push`로 실행 속성을 지정한다.
+
+바이너리 파일은 자동 검사로 내용을 판단할 수 없어 기본으로 막는다. 파일과 메타데이터에 회사·개인 정보가 없는지 사람이 확인한 뒤 `tools/reviewed-binaries.txt`에 SHA-256과 경로를 한 줄 추가하면 같은 내용의 파일만 통과한다. 내용이 바뀌면 다시 막힌다.
 
 이미 추적되거나 커밋된 파일은 `.gitignore`만으로 사라지지 않는다. 민감정보가 이력에서 확인되면 푸시나 공개 전환을 멈추고 어떤 브랜치·태그에 남았는지 확인한 다음 필요한 정리 범위를 결정한다.
 

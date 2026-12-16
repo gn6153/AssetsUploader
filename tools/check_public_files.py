@@ -1,6 +1,7 @@
 """Check publishable files, the Git index, or reachable local history for common leaks."""
 
 import argparse
+import hashlib
 from ipaddress import ip_address, ip_network
 from pathlib import Path
 import re
@@ -65,6 +66,16 @@ def read_file(path, object_id):
     return item.read_bytes()
 
 
+def reviewed_binaries():
+    """SHA-256 values of binary files a person approved in tools/reviewed-binaries.txt."""
+    listing = ROOT / "tools" / "reviewed-binaries.txt"
+    if not listing.is_file():
+        return frozenset()
+    lines = (line.split() for line in listing.read_text(encoding="utf-8-sig").splitlines()
+             if line.strip() and not line.lstrip().startswith("#"))
+    return frozenset(parts[0].casefold() for parts in lines)
+
+
 def normalized(text):
     return re.sub(r"[\\/]+", "/", text).casefold()
 
@@ -92,7 +103,8 @@ def content_findings(path, data, markers):
     if any(marker in normalized(path) for marker in markers):
         yield "0: local identifier in filename"
     if b"\0" in data:
-        yield "0: binary file requires review before tracking"
+        if hashlib.sha256(data).hexdigest() not in reviewed_binaries():
+            yield "0: binary file requires review before tracking"
         return
     try:
         contents = data.decode("utf-8-sig")
