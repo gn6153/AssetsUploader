@@ -14,16 +14,18 @@ from .controls import install_controls
 from .layout import DEMO_LAYOUT, install_layout
 
 
-BG = "#070f1a"
-PANEL = "#0e1822"
-INSET = "#0a141e"
-LINE = "#263648"
-CONTROL = "#66788c"
-INK = "#f5f8fc"
-MUTED = "#a9b8c7"
-RED = "#d42a3e"
+BG = "#0c0c0d"
+PANEL = "#141416"
+INSET = "#101012"
+LINE = "#2b2b30"
+CONTROL = "#4a4a52"
+INK = "#f1f1f3"
+MUTED = "#9b9ba4"
+RED = "#e5192b"
 FOCUS = "#5fd3ee"
-AMBER = "#f0a95a"
+AMBER = "#e3b341"
+GREEN = "#47c183"
+BAD = "#ff5b6a"
 BODY_FONT = ("맑은 고딕", 11)
 CONTROL_FONT = ("맑은 고딕", 10)
 
@@ -54,20 +56,20 @@ def enable_dpi_awareness():
 
 def button_styles(style, root):
     variants = (
-        ("TButton", "#1b2a39", "#304960", "#23384d", CONTROL, FOCUS),
-        ("Quiet.TButton", PANEL, "#23384d", "#192b3d", PANEL, FOCUS),
-        ("Chip.TButton", INSET, "#263c51", "#192b3d", "#52697f", FOCUS),
-        ("Active.Chip.TButton", "#112b3a", "#23465d", "#19374c", "#408198", FOCUS),
-        ("Primary.TButton", "#c5283e", "#d62f44", "#a92334", "#c5283e", "#b8efff"),
+        ("TButton", "#1b1b1f", "#2c2c32", "#34343b", CONTROL, FOCUS),
+        ("Quiet.TButton", PANEL, "#34343b", "#26262b", PANEL, FOCUS),
+        ("Chip.TButton", INSET, "#26262b", "#26262b", "#4a4a52", FOCUS),
+        ("Active.Chip.TButton", "#1b1b1f", "#2c2c32", "#34343b", "#6a6a73", FOCUS),
+        ("Primary.TButton", "#e5192b", "#f0283a", "#b81322", "#e5192b", "#8fe3f7"),
     )
     for name, base, hover, pressed, edge, focus in variants:
         normal_text = FOCUS if name == "Active.Chip.TButton" else INK
         padding = (scaled(root, 8), max(4, scaled(root, 4)))
         style.configure(name, font=CONTROL_FONT, padding=padding, width=0, background=base, foreground=normal_text,
                         borderwidth=1, relief="solid", bordercolor=edge, lightcolor=edge, darkcolor=edge)
-        borders = [("disabled", "#314152"), ("focus", focus)]
-        style.map(name, background=[("disabled", "#172330"), ("pressed", pressed), ("active", hover), ("hover", hover)],
-                  foreground=[("disabled", "#8798aa")], bordercolor=borders, lightcolor=borders, darkcolor=borders)
+        borders = [("disabled", "#2f2f35"), ("focus", focus)]
+        style.map(name, background=[("disabled", "#151517"), ("pressed", pressed), ("active", hover), ("hover", hover)],
+                  foreground=[("disabled", "#6d6d76")], bordercolor=borders, lightcolor=borders, darkcolor=borders)
 
 
 def dark_title_bar(window):
@@ -96,13 +98,13 @@ def install_theme(root):
     install_controls(root, style)
     style.configure(".", font=BODY_FONT, background=PANEL, foreground=INK,
                     bordercolor=CONTROL, lightcolor=PANEL, darkcolor=PANEL,
-                    fieldbackground=INSET, selectbackground="#23466b", selectforeground=INK)
+                    fieldbackground=INSET, selectbackground="#2a2a30", selectforeground=INK)
     style.configure("Base.TFrame", background=BG)
     style.configure("Inset.TFrame", background=INSET)
     style.configure("Brand.TLabel", background=INSET, font=("Segoe UI", 14, "bold"))
     style.configure("BrandMark.TLabel", background=RED, foreground="white", font=("Segoe UI", 13, "bold"))
     style.configure("Header.TLabel", background=INSET, foreground=MUTED, font=CONTROL_FONT)
-    style.configure("Title.TLabel", font=("Segoe UI", 15, "bold"))
+    style.configure("Title.TLabel", font=("맑은 고딕", 15, "bold"))
     style.configure("Heading.TLabel", font=("맑은 고딕", 13, "bold"))
     style.configure("Field.TLabel", foreground=MUTED, font=("맑은 고딕", 10, "bold"))
     style.configure("Count.TLabel", foreground=FOCUS, font=("맑은 고딕", 13, "bold"))
@@ -113,27 +115,32 @@ def install_theme(root):
     button_styles(style, root)
     control_pad = (scaled(root, 7), scaled(root, 4))
     style.configure("TEntry", padding=control_pad)
-    style.map("TEntry", bordercolor=[("focus", FOCUS), ("hover", "#7a9bb7")])
+    style.map("TEntry", bordercolor=[("focus", FOCUS), ("hover", "#6a6a73")])
     style.configure("TCombobox", padding=control_pad)
-    style.map("TCombobox", fieldbackground=[("disabled", "#111b26"), ("hover", "#142638"), ("active", "#142638"), ("readonly", INSET)],
+    style.map("TCombobox", fieldbackground=[("disabled", "#151517"), ("hover", "#1c1c20"), ("active", "#1c1c20"), ("readonly", INSET)],
               foreground=[("disabled", MUTED), ("readonly", INK)], bordercolor=[("focus", FOCUS)])
     line_height = font.Font(root=root, font=BODY_FONT).metrics("linespace")
     rowheight = max(scaled(root, 29), line_height + scaled(root, 7))
     style.configure("Treeview", rowheight=rowheight, background=PANEL, fieldbackground=PANEL, bordercolor=LINE,
                     borderwidth=1, relief="flat")
-    style.map("Treeview", bordercolor=[("focus", FOCUS)])
+    style.map("Treeview", bordercolor=[("focus", FOCUS)], background=[("selected", "#2a2a30")], foreground=[("selected", INK)])
+    style.configure("Side.Treeview", rowheight=max(scaled(root, 30), line_height + scaled(root, 8)), borderwidth=0,
+                    background=PANEL, fieldbackground=PANEL)
+    style.map("Side.Treeview", background=[("selected", "#222226")], foreground=[("selected", "#ffffff")])
+    style.configure("Path.TCombobox", font=("Consolas", 11))
     style.configure("Treeview.Heading", background=INSET, foreground=MUTED, font=("맑은 고딕", 10, "bold"),
                     padding=control_pad, relief="flat", borderwidth=0,
                     lightcolor=INSET, darkcolor=INSET)
-    style.map("Treeview.Heading", background=[("pressed", "#24374b"), ("active", "#172636")],
+    style.map("Treeview.Heading", background=[("pressed", "#2a2a30"), ("active", "#1c1c20")],
               foreground=[("active", INK)])
     style.configure("TScrollbar", background=INSET, troughcolor=INSET, bordercolor=INSET, borderwidth=0, troughrelief="flat")
     style.configure("TSeparator", background=LINE)
-    style.configure("Horizontal.TProgressbar", thickness=scaled(root, 8), troughcolor="#1d2733", bordercolor=PANEL,
+    style.configure("Horizontal.TProgressbar", thickness=scaled(root, 8), troughcolor="#26262b", bordercolor=PANEL,
                     background=RED, lightcolor=RED, darkcolor=RED)
+    root.option_add("*TCombobox*Listbox.font", ("Consolas", 10))
     root.option_add("*TCombobox*Listbox.background", INSET)
     root.option_add("*TCombobox*Listbox.foreground", INK)
-    root.option_add("*TCombobox*Listbox.selectBackground", "#23466b")
+    root.option_add("*TCombobox*Listbox.selectBackground", "#2a2a30")
     root.option_add("*TCombobox*Listbox.selectForeground", INK)
 
 
@@ -176,7 +183,7 @@ def track_scroll(bar):
     return update
 
 
-def table(parent, columns, height=9, scroll_x=True):
+def table(parent, columns, height=9, scroll_x=True, stretch=("name", "path", "destination", "note")):
     box = ttk.Frame(parent)
     box.grid_columnconfigure(0, weight=1)
     box.grid_rowconfigure(0, weight=1)
@@ -189,9 +196,9 @@ def table(parent, columns, height=9, scroll_x=True):
         tree.checkbox_images = tree.nametowidget(".").checkbox_images
     for name, title, width in columns:
         column = "#0" if name == "check" else name
-        centered = name in {"check", "rig", "sur", "proxy", "image", "size"}
+        centered = name in {"check", "rig", "sur", "proxy", "image", "size", "remove"}
         tree.heading(column, text=title, anchor="center" if centered else "w")
-        tree.column(column, width=width, minwidth=30, stretch=name in {"name", "path", "destination", "note"},
+        tree.column(column, width=width, minwidth=min(width, 56), stretch=name in stretch,
                     anchor="center" if centered else "w")
     ybar = scrollbar(box, tree.yview)
     tree.configure(yscrollcommand=track_scroll(ybar))
@@ -201,14 +208,56 @@ def table(parent, columns, height=9, scroll_x=True):
         xbar = scrollbar(box, tree.xview, orient="horizontal")
         tree.configure(xscrollcommand=track_scroll(xbar))
         xbar.grid(row=1, column=0, sticky="ew")
-    tree.tag_configure("hover_checked", background="#3b232d")
-    tree.tag_configure("hover", background="#17283a")
-    tree.tag_configure("checked", background="#2a181e")
+    tree.tag_configure("hover_checked", background="#2c1a1e")
+    tree.tag_configure("hover", background="#1c1c20")
+    tree.tag_configure("checked", background="#221317")
     tree.tag_configure("warning", foreground=AMBER)
-    tree.tag_configure("alternate", background="#101c28")
+    tree.tag_configure("bad", foreground=BAD)
+    tree.tag_configure("muted", foreground=MUTED)
+    tree.tag_configure("alternate", background="#111113")
     tree.bind("<Motion>", lambda event: hover_row(tree, tree.identify_row(event.y), tree.identify_column(event.x) == "#0"), add=True)
     tree.bind("<Leave>", lambda _event: hover_row(tree, "", False), add=True)
     return box, tree
+
+
+STATUS_LABEL = {"일부 누락": "일부 비어 있음"}
+
+
+def group_cell(group):
+    return "보류" if group.error else "✓" if group.files else "—"
+
+
+def status_cell(result):
+    if result.status == "정상":
+        return "● 정상"
+    if result.status == "일부 누락":
+        empty = ", ".join(name for name, group in zip(planner.GROUPS, result.groups) if not group.files and not group.error)
+        return f"● 일부 비어 있음 ({empty})"
+    return f"● {STATUS_LABEL.get(result.status, result.status)}"
+
+
+def empty_notice(tree):
+    """A centered hint shown on top of a list while it has no rows."""
+    label = tk.Label(tree.master, bg=PANEL, fg=MUTED, font=BODY_FONT, justify="center")
+    tree.empty_notice = label
+    return label
+
+
+def show_empty(tree, text):
+    label = tree.empty_notice
+    if text:
+        label.configure(text=text)
+        label.place(in_=tree, relx=0.5, rely=0.42, anchor="center")
+        label.lift()
+    else:
+        label.place_forget()
+
+
+def size_text(size):
+    for unit, limit in (("B", 1024), ("KB", 1024 ** 2), ("MB", 1024 ** 3)):
+        if size < limit:
+            return f"{size:,} B" if unit == "B" else f"{size / (limit / 1024):,.1f} {unit}"
+    return f"{size / 1024 ** 3:,.2f} GB"
 
 
 def mark(checked):
@@ -323,9 +372,10 @@ class App:
         self.path_entry = tk.StringVar(value=str(initial_root or settings.source))
         self.project_entry = tk.StringVar()
         self.share = tk.StringVar()
-        self.favorite = tk.StringVar()
         self.category = tk.StringVar(value="전체 구분")
-        self.queue_filter = tk.StringVar(value="전체 구분")
+        self.queue_filter = tk.StringVar(value="전체")
+        self.sidebar_state = None
+        self.sidebar_rows = {}
         self.search = tk.StringVar()
         self.source_label = tk.StringVar(value="작업 루트를 먼저 지정하세요.")
         self.status = tk.StringVar(value="선택한 어셋의 Rig·Proxy·Image와 최종 목적지를 검사합니다.")
@@ -361,26 +411,19 @@ class App:
         install_theme(self.window)
         self.window.title("AssetsUploader")
         apply_icon(self.window)
-        fit_window(self.window, 1440, 875, 930, 650)
-
-        top = ttk.Frame(self.window, style="Inset.TFrame")
-        top.pack(fill="x")
-        ttk.Label(top, text="A", style="BrandMark.TLabel", width=3, anchor="center").pack(side="left", ipady=3)
-        ttk.Label(top, text="AssetsUploader", style="Brand.TLabel").pack(side="left", padx=10)
-        self.root_button = self.command(top, "작업 루트 설정", self.root_settings)
-        self.root_button.pack(side="right")
-        ttk.Separator(self.window).pack(fill="x")
+        fit_window(self.window, 1440, 875, 1100, 650)
 
         base = ttk.Frame(self.window, style="Base.TFrame")
         self.screen_margin = 0
-        self.window.bind("<Configure>", lambda event: self.fit_main_margin(event, top, base), add=True)
+        self.window.bind("<Configure>", lambda event: self.fit_main_margin(event, base), add=True)
         base.pack(fill="both", expand=True)
         base.columnconfigure(0, weight=1)
-        base.rowconfigure(1, weight=1)
+        base.rowconfigure(2, weight=1)
         self.build_paths(base).grid(row=0, column=0, sticky="ew", pady=(0, 9))
+        self.build_banner(base)
 
         panes = ttk.Frame(base, style="Base.TFrame")
-        panes.grid(row=1, column=0, sticky="nsew")
+        panes.grid(row=2, column=0, sticky="nsew")
         panes.columnconfigure(0, weight=46, uniform="asset_panes")
         panes.columnconfigure(1, weight=54, uniform="asset_panes")
         panes.rowconfigure(0, weight=1)
@@ -391,8 +434,8 @@ class App:
         self.build_queue(right)
 
         footer = panel(base)
-        footer.grid(row=2, column=0, sticky="ew", pady=(9, 0))
-        self.preview_button = self.command(footer, "전송 미리보기", self.preview, primary=True)
+        footer.grid(row=3, column=0, sticky="ew", pady=(9, 0))
+        self.preview_button = self.command(footer, "전송 미리보기 →", self.preview, primary=True)
         self.preview_button.pack(side="right", padx=12, pady=7)
         self.progress = ttk.Progressbar(footer, mode="indeterminate", length=110)
         selection = ttk.Frame(footer, padding=(12, 5))
@@ -400,50 +443,71 @@ class App:
         self.selection_summary = tk.StringVar()
         ttk.Label(selection, textvariable=self.selection_summary, font=("맑은 고딕", 10, "bold")).pack(anchor="w")
         ttk.Label(selection, textvariable=self.status, style="Subtle.TLabel", wraplength=575).pack(anchor="w")
-        self.build_pending_panel(base).grid(row=3, column=0, sticky="ew", pady=(9, 0))
+        self.build_pending_panel(base).grid(row=4, column=0, sticky="ew", pady=(9, 0))
         self.draw_lists()
 
-    def fit_main_margin(self, event, header, body):
+    def fit_main_margin(self, event, body):
         if event.widget is not self.window:
             return
         margin = scaled(self.window, 30 if event.width >= scaled(self.window, 1150) else 15)
         if self.screen_margin != margin:
             self.screen_margin = margin
-            header.configure(padding=(margin, scaled(self.window, 7)))
             body.configure(padding=(margin, scaled(self.window, 10)))
 
     def build_paths(self, parent):
         section = panel(parent)
-        section.columnconfigure(2, weight=1, minsize=170)
-        section.columnconfigure(4, weight=2, minsize=365)
-        project, source, target = (ttk.Frame(section, padding=(12, 8)) for _ in range(3))
-        for column, field in zip((0, 2, 4), (project, source, target)):
-            field.grid(row=0, column=column, sticky="nsew")
-        for column in (1, 3):
-            ttk.Separator(section, orient="vertical").grid(row=0, column=column, sticky="ns", pady=12)
-
-        ttk.Label(project, text="프로젝트", style="Field.TLabel").pack(anchor="w", pady=(0, 4))
-        self.project_box = self.combo(project, self.project_entry, self.change_project, width=12)
-        self.project_box.pack(anchor="w")
-        ttk.Label(source, text="원본 Assets", style="Field.TLabel").pack(anchor="w", pady=(0, 4))
-        ttk.Entry(source, textvariable=self.source_label, state="readonly", style="Path.TEntry", width=15).pack(fill="x")
-
-        ttk.Label(target, text="전송 공유 상위 경로", style="Field.TLabel").pack(anchor="w", pady=(0, 4))
-        controls = ttk.Frame(target)
-        controls.pack(fill="x")
-        field = self.entry(controls, self.share)
-        field.configure(style="Path.TEntry", width=20)
-        field.pack(side="left", fill="x", expand=True)
-        self.command(controls, "즐겨찾기 저장", self.save_favorite).pack(side="right", padx=(7, 0))
-        options = ttk.Frame(target)
-        options.pack(fill="x", pady=(4, 0))
-        self.favorite_box = self.combo(options, self.favorite, self.select_favorite, width=29)
-        self.favorite_box.pack(side="left")
-        self.command(options, "공유 폴더 선택", self.choose_share).pack(side="left", padx=6)
+        row = ttk.Frame(section, padding=(12, 8))
+        row.pack(fill="x")
+        row.columnconfigure(4, weight=1, minsize=scaled(self.window, 80))
+        row.columnconfigure(7, weight=3, minsize=scaled(self.window, 180))
+        ttk.Label(row, text="프로젝트", style="Field.TLabel").grid(row=0, column=0, padx=(0, 7))
+        self.project_box = self.combo(row, self.project_entry, self.change_project, width=12)
+        self.project_box.grid(row=0, column=1)
+        ttk.Separator(row, orient="vertical").grid(row=0, column=2, sticky="ns", padx=11)
+        ttk.Label(row, text="원본", style="Field.TLabel").grid(row=0, column=3, padx=(0, 7))
+        ttk.Entry(row, textvariable=self.source_label, state="readonly", style="Path.TEntry", width=6).grid(
+            row=0, column=4, sticky="ew")
+        ttk.Label(row, text="➜", foreground=RED, font=("맑은 고딕", 12, "bold")).grid(row=0, column=5, padx=9)
+        ttk.Label(row, text="공유 상위 경로", style="Field.TLabel").grid(row=0, column=6, padx=(0, 7))
+        self.favorite_box = ttk.Combobox(row, textvariable=self.share, style="Path.TCombobox", width=8)
+        self.favorite_box.bind("<<ComboboxSelected>>", self.select_favorite)
+        self.controls.append(self.favorite_box)
+        self.favorite_box.grid(row=0, column=7, sticky="ew")
+        self.command(row, "폴더 선택", self.choose_share).grid(row=0, column=8, padx=(7, 0))
+        self.command(row, "☆ 즐겨찾기 저장", self.save_favorite).grid(row=0, column=9, padx=(6, 0))
+        self.root_button = self.command(row, "⚙ 루트 설정", self.root_settings)
+        self.root_button.grid(row=0, column=10, padx=(12, 0))
         return section
 
+    def build_banner(self, parent):
+        self.banner = tk.Frame(parent, highlightthickness=1)
+        self.banner_label = tk.Label(self.banner, anchor="w", justify="left", font=BODY_FONT, padx=10, pady=8)
+        self.banner_label.pack(side="left", fill="x", expand=True)
+        self.banner_button = ttk.Button(self.banner, width=0)
+        self.banner_label.bind("<Configure>", lambda event: self.banner_label.configure(wraplength=max(240, event.width - 24)))
+        self.banner.grid(row=1, column=0, sticky="ew", pady=(0, 9))
+        self.banner.grid_remove()
+
+    def show_banner(self, kind, text, button=None, command=None):
+        background, foreground, edge = {"err": ("#2a1317", "#ff8a95", "#5a1f27"),
+                                        "warn": ("#2a2110", AMBER, "#4a3a15")}[kind]
+        self.banner.configure(bg=background, highlightbackground=edge, highlightcolor=edge)
+        self.banner_label.configure(text=f"⚠  {text}", bg=background, fg=foreground)
+        if button:
+            self.banner_button.configure(text=button, command=command)
+            self.banner_button.pack(side="right", padx=9, pady=6)
+        else:
+            self.banner_button.pack_forget()
+        self.banner.grid()
+
+    def hide_banner(self):
+        self.banner.grid_remove()
+
     def build_pending_panel(self, parent):
-        section = panel(parent)
+        outer = panel(parent)
+        tk.Frame(outer, bg=RED, width=3).pack(side="left", fill="y")
+        section = ttk.Frame(outer)
+        section.pack(side="left", fill="both", expand=True)
         heading = ttk.Frame(section, padding=(12, 4))
         heading.pack(fill="x")
         ttk.Label(heading, text="전송 대기열", style="Heading.TLabel").pack(side="left")
@@ -483,27 +547,73 @@ class App:
                 disclosure.configure(text="상세 닫기")
 
         disclosure.configure(command=toggle)
-        return section
+        return outer
 
     def build_catalog(self, parent):
         heading = ttk.Frame(parent)
         heading.pack(fill="x", padx=11, pady=(7, 5))
         ttk.Label(heading, text="어셋 탐색", style="Heading.TLabel").pack(side="left")
-        self.command(heading, "새로고침", self.refresh).pack(side="right")
-        filters = ttk.Frame(parent)
+        self.command(heading, "↻ 새로고침", self.refresh).pack(side="right")
+        body = ttk.Frame(parent)
+        body.pack(fill="both", expand=True)
+        body.columnconfigure(1, weight=1)
+        body.rowconfigure(0, weight=1)
+
+        side = ttk.Frame(body)
+        side.grid(row=0, column=0, sticky="ns", padx=(11, 0), pady=(0, 11))
+        ttk.Label(side, text="구분", style="Subtle.TLabel").pack(anchor="w", padx=4, pady=(0, 5))
+        holder = ttk.Frame(side)
+        holder.pack(fill="y", expand=True)
+        holder.rowconfigure(0, weight=1)
+        self.category_tree = ttk.Treeview(holder, columns=("count",), show="tree", selectmode="browse", style="Side.Treeview",
+                                          height=8)
+        self.category_tree.column("#0", width=scaled(self.window, 100), minwidth=scaled(self.window, 70))
+        self.category_tree.column("count", width=scaled(self.window, 36), minwidth=scaled(self.window, 30), anchor="e", stretch=False)
+        self.category_tree.grid(row=0, column=0, sticky="ns")
+        bar = scrollbar(holder, self.category_tree.yview)
+        self.category_tree.configure(yscrollcommand=track_scroll(bar))
+        bar.grid(row=0, column=1, sticky="ns")
+        self.category_tree.bind("<<TreeviewSelect>>", self.select_category)
+
+        content = ttk.Frame(body)
+        content.grid(row=0, column=1, sticky="nsew")
+        filters = ttk.Frame(content)
         filters.pack(fill="x", padx=11, pady=(0, 6))
-        self.category_box = self.combo(filters, self.category, lambda _event: self.draw_lists(), width=10)
-        self.category_box.pack(side="left", padx=(0, 5))
-        self.command(filters, "이름 붙여넣기", self.paste).pack(side="right", padx=(5, 0))
-        ttk.Label(filters, text="검색", style="Subtle.TLabel").pack(side="left", padx=(2, 5))
+        self.command(filters, "이름 붙여넣기", self.paste).pack(side="right", padx=(6, 0))
+        ttk.Label(filters, text="⌕", style="Subtle.TLabel", font=("Segoe UI Symbol", 12)).pack(side="left", padx=(2, 4))
         search = self.entry(filters, self.search)
         search.pack(side="left", fill="x", expand=True)
         self.search.trace_add("write", lambda *_: self.draw_lists())
-        box, self.catalog_tree = table(parent, (("check", "선택", 44), ("category", "구분", 90), ("name", "어셋명", 200)), scroll_x=False)
-        box.pack(fill="both", expand=True)
+        box, self.catalog_tree = table(content, (("check", "선택", 44), ("category", "구분", 90), ("name", "어셋명", 200)), scroll_x=False)
+        box.pack(fill="both", expand=True, padx=(0, 1))
+        empty_notice(self.catalog_tree)
         self.catalog_tree.heading("#0", command=self.toggle_visible)
         bind_checks(self.catalog_tree, self.toggle_catalog_row, self.toggle_visible)
         self.bind_path_menu(self.catalog_tree, self.catalog_rows)
+
+    def select_category(self, _event):
+        selected = self.category_tree.selection()
+        category = self.sidebar_rows.get(selected[0]) if selected else None
+        if category is not None and category != self.category.get():
+            self.category.set(category)
+            self.draw_lists()
+
+    def render_sidebar(self):
+        totals = Counter(asset.category for asset in self.catalog.assets)
+        snapshot = (tuple((name, totals[name]) for name in self.catalog.categories), len(self.catalog.assets))
+        tree = self.category_tree
+        if snapshot != self.sidebar_state:
+            self.sidebar_state = snapshot
+            tree.delete(*tree.get_children())
+            self.sidebar_rows.clear()
+            for category, label, number in (("전체 구분", "전체", len(self.catalog.assets)),
+                                            *((name, name, totals[name]) for name in self.catalog.categories)):
+                self.sidebar_rows[tree.insert("", "end", text=label, values=(number,))] = category
+        # Only the highlight follows the current choice; the rows stay in place while the user clicks around.
+        row = next((row for row, category in self.sidebar_rows.items() if category == self.category.get()), None)
+        if row is not None and tree.selection() != (row,):
+            tree.selection_set(row)
+            tree.see(row)
 
     def build_queue(self, parent):
         heading = ttk.Frame(parent)
@@ -512,21 +622,60 @@ class App:
         ttk.Label(heading, text="전송 목록", style="Heading.TLabel").pack(side="left")
         ttk.Label(heading, textvariable=self.queue_title, style="Count.TLabel").pack(side="left", padx=6)
         clear = self.command(heading, "전체 비우기", self.clear_queue)
-        clear.configure(style="Quiet.TButton")
         clear.pack(side="right")
         self.remove_button = self.command(heading, "선택 비우기", self.remove_marked)
         self.remove_button.pack(side="right", padx=5)
-        self.queue_filters = ttk.Frame(parent)
+        self.queue_filters = tk.Frame(parent, bg=PANEL)
         self.queue_filters.pack(fill="x", padx=11, pady=(0, 6))
-        box, self.queue_tree = table(parent, (("check", "제거", 44), ("category", "구분", 110), ("name", "어셋명", 150),
-                                              ("rig", "Rig", 72), ("sur", "Sur", 76)))
+        columns = (("check", "제거", 44), ("category", "구분", 82), ("name", "어셋명", 110), ("rig", "Rig", 44),
+                   ("proxy", "Proxy", 52), ("image", "Image", 52), ("status", "검사 결과", 205), ("remove", "", 32))
+        box, self.queue_tree = table(parent, columns, scroll_x=False, stretch=("category", "name", "status"))
         box.pack(fill="both", expand=True)
+        empty_notice(self.queue_tree)
         self.queue_tree.heading("#0", command=self.mark_visible)
         bind_checks(self.queue_tree, self.toggle_queue_row, self.mark_visible)
+        remove_column = f"#{[name for name, _, _ in columns if name != 'check'].index('remove') + 1}"
+
+        def remove_row(event):
+            row = self.queue_tree.identify_row(event.y)
+            if row and self.queue_tree.identify_column(event.x) == remove_column and (asset := self.queue_rows.get(row)):
+                self.change_picks((asset,), False)
+                return "break"
+
+        self.queue_tree.bind("<Button-1>", remove_row, add=True)
         self.bind_path_menu(self.queue_tree, self.queue_rows)
 
+    def render_status_tabs(self, counts):
+        current = self.queue_filter.get()
+        tabs = [("전체", "전체", INK, len(self.picked))]
+        for key, color in (("정상", GREEN), ("일부 누락", AMBER), ("전송 불가", BAD), ("검사 보류", MUTED)):
+            if counts[key] or key != "검사 보류":
+                tabs.append((key, STATUS_LABEL.get(key, key), color, counts[key]))
+        snapshot = (current, tuple((key, number) for key, _, _, number in tabs))
+        if self.queue_filter_state == snapshot:
+            return
+        self.queue_filter_state = snapshot
+        for child in self.queue_filters.winfo_children():
+            child.destroy()
+
+        def choose(key):
+            if key != self.queue_filter.get():
+                self.queue_filter.set(key)
+                self.draw_lists()
+
+        for key, label, color, number in tabs:
+            active = key == current
+            tab = tk.Frame(self.queue_filters, bg=PANEL, cursor="hand2")
+            text = tk.Label(tab, text=f"{label} {number}", bg=PANEL, fg=color if key != "전체" or active else MUTED,
+                            font=("맑은 고딕", 10, "bold" if active else "normal"), padx=11, pady=4)
+            text.pack()
+            tk.Frame(tab, bg=RED if active else PANEL, height=2).pack(fill="x")
+            tab.pack(side="left")
+            for widget in (tab, text):
+                widget.bind("<Button-1>", lambda _event, value=key: choose(value))
+
     def bind_path_menu(self, tree, rows):
-        menu = tk.Menu(self.window, tearoff=False, bg=PANEL, fg=INK, activebackground="#23466b", activeforeground=INK)
+        menu = tk.Menu(self.window, tearoff=False, bg=PANEL, fg=INK, activebackground="#2a2a30", activeforeground=INK)
 
         def popup(event, keyboard=False):
             if not self.project:
@@ -644,27 +793,25 @@ class App:
             self.load_root()
 
         ttk.Button(fields, text="폴더 선택", command=browse).pack(side="right", padx=(6, 0))
+        hint = tk.StringVar()
+        ttk.Label(body, textvariable=hint, style="Subtle.TLabel", wraplength=scaled(window, 520)).pack(anchor="w", pady=(6, 0))
+        ttk.Label(body, text="폴더 프로필", style="Heading.TLabel").pack(anchor="w", pady=(14, 6))
         profile = ttk.Frame(body)
-        profile.pack(fill="x", pady=(10, 0))
+        profile.pack(fill="x")
         profile_text = tk.StringVar()
+        dot = ttk.Label(profile, text="●")
+        dot.pack(side="left", padx=(0, 8))
 
         def show_profile():
-            profile_text.set(
-                f"폴더 프로필: 공개 데모 구성 · 어셋 폴더 '{self.layout.catalog_folder}'" if self.layout == DEMO_LAYOUT
-                else f"폴더 프로필: 로컬 프로필 · 어셋 폴더 '{self.layout.catalog_folder}'")
+            demo = self.layout == DEMO_LAYOUT
+            dot.configure(foreground=BAD if demo else GREEN)
+            profile_text.set(f"{'공개 데모 구성' if demo else '로컬 프로필'} · 어셋 폴더 '{self.layout.catalog_folder}'")
+            hint.set(f"바로 아래 폴더 중 '{self.layout.catalog_folder}'를 가진 폴더를 프로젝트로 인식합니다.")
 
         def load_profile():
-            if not (file := filedialog.askopenfilename(parent=window, title="폴더 프로필 선택",
-                                                       filetypes=(("JSON", "*.json"), ("모든 파일", "*.*")))):
-                return
-            try:
-                self.layout = install_layout(Path(file), self.settings.path)
-            except (OSError, ValueError) as error:
-                messagebox.showerror("폴더 프로필", f"프로필을 적용하지 못했습니다.\n{error}", parent=window)
-                return
-            show_profile()
-            self.profile_changed = True
-            messagebox.showinfo("폴더 프로필", "프로필을 사용자 설정 폴더에 저장하고 적용했습니다.", parent=window)
+            if self.import_profile(window):
+                show_profile()
+                messagebox.showinfo("폴더 프로필", "프로필을 사용자 설정 폴더에 저장하고 적용했습니다.", parent=window)
 
         show_profile()
         ttk.Label(profile, textvariable=profile_text).pack(side="left")
@@ -737,11 +884,12 @@ class App:
             self.set_project(names[0] if names else "", first)
             extra = f" · 조회 실패 {', '.join(errors)}" if errors else ""
             text = f"프로젝트 {len(names)}개{extra}" if not warning else warning
+            self.hide_banner()
             if too_low:
-                text = (f"선택한 폴더 안에 '{self.layout.catalog_folder}'가 있습니다. 이 폴더는 프로젝트입니다. "
-                        "한 단계 위 폴더를 작업 루트로 지정하세요.")
+                self.show_banner("warn", f"선택한 폴더 안에 '{self.layout.catalog_folder}'가 있습니다. 이 폴더는 프로젝트입니다. "
+                                 "한 단계 위 폴더를 작업 루트로 지정하세요.", "루트 설정", self.root_settings)
             elif not names and self.layout == DEMO_LAYOUT:
-                text = "프로젝트가 없습니다. " + self.demo_notice()
+                self.show_banner("err", self.demo_notice(), "프로필 불러오기", self.import_profile_and_reload)
             self.status.set(text + self.catalog_warning())
 
         def unavailable(error):
@@ -759,7 +907,7 @@ class App:
         self.picked.clear()
         self.marked.clear()
         self.category.set("전체 구분")
-        self.queue_filter.set("전체 구분")
+        self.queue_filter.set("전체")
         self.search.set("")
         self.source_label.set(str(self.project_path / self.layout.catalog_folder) if name else self.no_project_text())
         self.sync_favorites()
@@ -782,11 +930,9 @@ class App:
         values = self.settings.favorites(self.work_root, self.project) if self.project else {}
         current = values.get("current", "")
         self.favorite_box.configure(values=values.get("paths", ()))
-        self.favorite.set(current)
         self.share.set(current)
 
     def select_favorite(self, _event):
-        self.share.set(self.favorite.get())
         self.save_favorite()
 
     def save_favorite(self):
@@ -801,14 +947,29 @@ class App:
             self.sync_favorites()
             self.status.set("이 프로젝트의 공유 경로 즐겨찾기를 저장했습니다.")
 
+    def import_profile(self, parent):
+        """Ask for a layout profile, keep a validated copy in the user's settings folder and use it."""
+        if not (file := filedialog.askopenfilename(parent=parent, title="폴더 프로필 선택",
+                                                   filetypes=(("JSON", "*.json"), ("모든 파일", "*.*")))):
+            return False
+        try:
+            self.layout = install_layout(Path(file), self.settings.path)
+        except (OSError, ValueError) as error:
+            messagebox.showerror("폴더 프로필", f"프로필을 적용하지 못했습니다.\n{error}", parent=parent)
+            return False
+        self.profile_changed = True
+        return True
+
+    def import_profile_and_reload(self):
+        if self.import_profile(self.window):
+            self.load_root()
+
     def demo_notice(self):
         return ("업무용 폴더 프로필(layout.local.json)이 없어 공개 데모 구성으로 동작 중입니다. "
                 "작업 루트 설정의 '프로필 불러오기'로 승인된 프로필을 지정하세요.")
 
     def no_project_text(self):
-        if self.layout == DEMO_LAYOUT:
-            return f"데모 구성('{self.layout.catalog_folder}') 사용 중 · 폴더 프로필 필요"
-        return f"'{self.layout.catalog_folder}' 폴더를 포함한 프로젝트가 없습니다."
+        return "프로젝트 없음"
 
     def catalog_warning(self):
         return f" · 구분 조회 실패 {', '.join(self.catalog.errors)}" if self.catalog.errors else ""
@@ -820,73 +981,48 @@ class App:
                 and query in asset.name.casefold()]
 
     def visible_queue(self):
-        category = self.queue_filter.get()
-        return [asset for asset in self.picked if category == "전체 구분" or asset.category == category]
-
-    def render_queue_filters(self, counts):
-        current = self.queue_filter.get()
-        groups = tuple(sorted(counts, key=str.casefold))
-        snapshot = (current, tuple((group, counts[group]) for group in groups))
-        if self.queue_filter_state == snapshot:
-            return
-        self.queue_filter_state = snapshot
-        for button in self.queue_filters.winfo_children():
-            button.destroy()
-
-        def set_filter(value):
-            self.queue_filter.set(value)
-            self.draw_lists()
-
-        chips = (("전체 구분", f"전체 {len(self.picked)}"),)
-        chips += tuple((group, f"{group} {counts[group]}") for group in groups[:4])
-        for value, label in chips:
-            style = "Active.Chip.TButton" if value == current else "Chip.TButton"
-            ttk.Button(self.queue_filters, text=label, style=style, width=0,
-                       command=lambda group=value: set_filter(group)).pack(side="left", padx=(0, 5))
-        if overflow := groups[4:]:
-            value = tk.StringVar(value=current if current in overflow else "기타 구분")
-            picker = ttk.Combobox(self.queue_filters, textvariable=value, values=overflow, state="readonly", width=8)
-            picker.value = value
-            picker.bind("<<ComboboxSelected>>", lambda _event: set_filter(value.get()))
-            picker.pack(side="left")
+        status = self.queue_filter.get()
+        return [asset for asset, result in self.picked.items()
+                if status == "전체" or (result is not None and result.status == status)]
 
     def draw_lists(self):
-        groups = ("전체 구분", *self.catalog.categories)
-        counts = {}
-        for asset in self.picked:
-            counts[asset.category] = counts.get(asset.category, 0) + 1
-        self.category_box.configure(values=groups)
-        if self.category.get() not in groups:
-            self.category.set(groups[0])
-        if self.queue_filter.get() != "전체 구분" and self.queue_filter.get() not in counts:
-            self.queue_filter.set("전체 구분")
-        self.render_queue_filters(counts)
+        counts = Counter(asset.category for asset in self.picked)
+        states = Counter(result.status for result in self.picked.values() if result)
+        if self.category.get() != "전체 구분" and self.category.get() not in self.catalog.categories:
+            self.category.set("전체 구분")
+        if self.queue_filter.get() != "전체" and not states[self.queue_filter.get()]:
+            self.queue_filter.set("전체")
+        self.render_sidebar()
+        self.render_status_tabs(states)
 
         shown = self.visible_assets()
         rows = ((asset, (mark(asset in self.picked), asset.category, asset.name),
                  ("checked",) if asset in self.picked else ()) for asset in shown)
         fill_rows(self.catalog_tree, rows, self.catalog_rows)
-        if not shown:
-            self.catalog_tree.insert("", "end", values=("", "표시할 어셋이 없습니다."))
+        show_empty(self.catalog_tree, "" if shown else (
+            "프로젝트가 없습니다.\n작업 루트와 폴더 프로필을 확인하세요." if not self.project else "표시할 어셋이 없습니다."))
         check_heading(self.catalog_tree, sum(asset in self.picked for asset in shown), len(shown))
 
         shown_queue = self.visible_queue()
         rows = []
         for asset in shown_queue:
             result = self.picked[asset]
-            rig, sur = (result.groups[0].label, result.sur) if result else ("검사 중", "검사 중")
             tags = ("checked",) if asset in self.marked else ()
-            if result and result.status != "정상":
-                tags += ("warning",)
-            rows.append((asset, (mark(asset in self.marked), asset.category, asset.name, rig, sur), tags))
+            if result is None:
+                cells = ("…", "…", "…", "● 검사 중")
+            else:
+                cells = (*(group_cell(group) for group in result.groups), status_cell(result))
+                if result.status == "전송 불가":
+                    tags += ("bad",)
+                elif result.status != "정상":
+                    tags += ("warning",)
+            rows.append((asset, (mark(asset in self.marked), asset.category, asset.name, *cells, "✕"), tags))
         fill_rows(self.queue_tree, rows, self.queue_rows)
-        if not shown_queue:
-            self.queue_tree.insert("", "end", values=("", "전송 목록이 비어 있습니다.", "", ""))
+        show_empty(self.queue_tree, "" if shown_queue else (
+            "전송 목록이 비어 있습니다.\n왼쪽에서 어셋을 선택하세요." if not self.picked else "이 상태의 어셋이 없습니다."))
         check_heading(self.queue_tree, sum(asset in self.marked for asset in shown_queue), len(shown_queue))
         self.queue_title.set(str(len(self.picked)))
-        results = [result for result in self.picked.values() if result]
-        partial = sum(result.status == "일부 누락" for result in results)
-        empty = sum(result.status == "전송 불가" for result in results)
+        partial, empty = states["일부 누락"], states["전송 불가"]
         notes = (f" · 일부 비어 있음 {partial}개" if partial else "") + (f" · 전부 비어 있음 {empty}개" if empty else "")
         self.selection_summary.set(f"{len(self.picked)}개 어셋 · {len(counts)}개 구분{notes}")
         held = any(result.state == transfer.State.HELD for result in self.transfer_results)
@@ -1125,13 +1261,18 @@ class App:
         lines = transfer.update_lines(self.transfer_results)
         ttk.Button(buttons, text="업데이트 어셋 복사", command=lambda: self.copy_text(lines),
                    state="normal" if lines else "disabled").pack(side="left")
-        box, tree = table(body, (("state", "상태", 88), ("path", "어셋 / 상대 경로", 330),
-                                 ("details", "상세", 455)))
+        counts = Counter(result.state for result in self.transfer_results)
+        ttk.Label(body, text="  ·  ".join(f"{state} {counts[state]}개" for state in transfer.State if counts[state]),
+                  style="Heading.TLabel").pack(side="top", anchor="w", pady=(0, 8))
+        box, tree = table(body, (("state", "상태", 88), ("path", "어셋 / 상대 경로", 470), ("details", "상세", 330)),
+                          stretch=("path", "details"))
         box.pack(fill="both", expand=True)
+        tags = {transfer.State.FAILED: "bad", transfer.State.HELD: "warning", transfer.State.CANCELLED: "muted",
+                transfer.State.SKIPPED: "muted"}
         for result in self.transfer_results:
             item = result.item
             tree.insert("", "end", values=(result.state, f"{item.asset.category} / {item.asset.name} / {item.file.relative}",
-                                             result.note))
+                                             result.note), tags=(tags.get(result.state, ""),))
         window.bind("<Escape>", lambda _event: window.destroy())
         window.grab_set()
 
@@ -1142,6 +1283,8 @@ class PasteDialog:
         self.rows = {}
         self.chosen = set()
         self.unknown = []
+        self.ambiguous = 0
+        self.summary = tk.StringVar()
         self.window = tk.Toplevel(app.window, background=BG)
         self.window.title("이름 붙여넣기")
         self.window.transient(app.window)
@@ -1162,10 +1305,12 @@ class PasteDialog:
         box, self.tree = table(frame, (("check", "포함", 45), ("name", "어셋명", 145), ("category", "구분", 78),
                                        ("note", "확인 결과", 200)), height=6)
         box.pack(fill="both", expand=True)
+        empty_notice(self.tree)
         bind_checks(self.tree, self.toggle)
         bar = ttk.Frame(frame)
         bar.pack(fill="x", pady=(8, 0))
         ttk.Button(bar, text="취소", command=self.window.destroy).pack(side="left")
+        ttk.Label(bar, textvariable=self.summary, style="Subtle.TLabel").pack(side="left", padx=14)
         self.add = ttk.Button(bar, text="선택한 어셋 추가", style="Primary.TButton", command=self.submit)
         self.add.pack(side="right")
         self.input.bind("<<Modified>>", self.input_changed)
@@ -1176,6 +1321,10 @@ class PasteDialog:
         self.update_buttons()
 
     def update_buttons(self):
+        if self.rows or self.unknown:
+            self.summary.set(f"추가 예정 {len(self.chosen)}개 · 선택 필요 {self.ambiguous}개 · 미확인 {len(self.unknown)}개")
+        else:
+            self.summary.set("")
         self.add.state(["!disabled" if self.chosen and not self.app.busy else "disabled"])
         self.copy.state(["!disabled" if self.unknown else "disabled"])
         self.reload.state(["!disabled" if self.app.catalog.errors and not self.app.busy else "disabled"])
@@ -1197,7 +1346,8 @@ class PasteDialog:
         rows = []
         for match in catalog.match_names(self.input.get("1.0", "end-1c"), self.app.catalog):
             if not match.candidates:
-                rows.append((None, ("", match.name, "", match.kind), ("warning",)))
+                rows.append((None, ("", match.name, "", "● " + match.kind),
+                             ("bad",) if match.kind == "미확인" else ("muted",) if match.kind == "중복" else ("warning",)))
                 if match.kind == "미확인":
                     self.unknown.append(match.name)
             for asset in match.candidates:
@@ -1206,9 +1356,12 @@ class PasteDialog:
                     self.chosen.add(asset)
                 rows.append((None if already else asset,
                              ("" if already else mark(asset in self.chosen), asset.name, asset.category,
-                              "이미 담음" if already else match.kind), ()))
+                              "● 이미 담음" if already else "● " + match.kind),
+                             ("muted",) if already else ("warning",) if match.kind != "일치" else ()))
         rows.extend((None, ("", "", category, error), ("warning",)) for category, error in self.app.catalog.errors.items())
         fill_rows(self.tree, rows, self.rows)
+        show_empty(self.tree, "" if rows else "입력한 이름이 없습니다.")
+        self.ambiguous = sum(1 for key, values, _ in rows if key is not None and key not in self.chosen)
         self.update_buttons()
 
     def toggle(self, row):
@@ -1289,16 +1442,17 @@ class PreviewDialog:
                         font=("Consolas", 10), relief="flat", padx=3, pady=2, spacing1=2, spacing3=2)
         paths.pack(side="left", fill="x", expand=True)
         for category in categories:
-            paths.insert("end", f"{category}   ", "category")
-            paths.insert("end", f"{share / category}\n")
-        paths.tag_configure("category", background="#1d2733", foreground="#c0d9e9")
+            paths.insert("end", f" {category} ", "category")
+            paths.insert("end", f"\t{share / category}\n")
+        paths.tag_configure("category", background="#26262b", foreground="#c9c9d0")
+        paths.configure(tabs=(scaled(self.window, 120),))
         paths.configure(state="disabled")
         if len(categories) > 4:
             bar = scrollbar(destinations, paths.yview)
             bar.pack(side="right", fill="y")
             paths.configure(yscrollcommand=bar.set)
 
-        ttk.Label(body, text="같은 경로의 파일은 모두 덮어씁니다.", foreground=AMBER, background="#2d2112",
+        ttk.Label(body, text="⚠  같은 경로의 파일은 모두 덮어씁니다.", foreground=AMBER, background="#2a2110",
                   padding=(10, 7)).pack(fill="x", pady=(0, 9))
         self.small_notice = tk.StringVar()
         self.allow_empty = tk.BooleanVar()
@@ -1317,15 +1471,17 @@ class PreviewDialog:
         ttk.Label(commands, text="누락 및 보류 어셋", style="Heading.TLabel").pack(side="left")
         self.rescan = ttk.Button(commands, text="다시 검사", command=self.refresh)
         self.rescan.pack(side="right")
-        self.select_all = ttk.Button(commands, text="일부 누락 모두 포함", command=lambda: self.choose_all(True))
+        self.select_all = ttk.Button(commands, text="일부 비어 있음 모두 포함", command=lambda: self.choose_all(True))
         self.select_all.pack(side="right", padx=5)
         self.deselect_all = ttk.Button(commands, text="포함 해제", command=lambda: self.choose_all(False))
         self.deselect_all.pack(side="right")
         ttk.Label(body, textvariable=self.notice, style="Subtle.TLabel", wraplength=705).pack(fill="x")
-        box, self.tree = table(body, (("check", "포함", 52), ("name", "구분 · 어셋", 205), ("rig", "Rig", 75),
-                                     ("proxy", "Proxy", 75), ("image", "Image", 75), ("status", "검사 결과", 100)),
+        box, self.tree = table(body, (("check", "포함", 52), ("name", "구분 · 어셋", 170), ("rig", "Rig", 48),
+                                     ("proxy", "Proxy", 56), ("image", "Image", 56), ("status", "검사 결과", 200),
+                                     ("files", "파일", 56), ("size", "용량", 80)),
                                height=3, scroll_x=False)
         box.pack(fill="both", expand=True)
+        empty_notice(self.tree)
         self.tree.bind("<<TreeviewSelect>>", self.select_details)
         bind_checks(self.tree, self.toggle)
 
@@ -1363,11 +1519,12 @@ class PreviewDialog:
             self.empty_check.pack_forget()
             self.allow_empty.set(False)
         self.has_empty, self.has_files = bool(empty), bool(count)
+        self.send_button.configure(text=f"어셋 {len(chosen)}개 전송 →" if chosen else "전송 시작")
         self.update_send()
         ready = sum(result.status == "정상" for result in self.results.values())
         for variable, value in zip(self.metrics, (str(len(chosen)), f"{count:,}", f"{size / (1024 ** 2):,.2f} MiB")):
             variable.set(value)
-        self.status.set(f"정상 {ready}개 · 일부 누락 승인 {len(self.approved)}개 · 제외·보류 {len(self.results) - len(chosen)}개")
+        self.status.set(f"정상 {ready}개 · 일부 비어 있음 승인 {len(self.approved)}개 · 제외·보류 {len(self.results) - len(chosen)}개")
         self.draw_rows()
         partial = any(result.status == "일부 누락" for result in self.results.values())
         self.select_all.state(["!disabled" if partial and not self.app.busy else "disabled"])
@@ -1381,11 +1538,12 @@ class PreviewDialog:
             if result.status == "정상":
                 continue
             checked = mark(asset in self.approved) if result.status == "일부 누락" else "—"
-            rows.append((asset, (checked, f"{asset.category}  ·  {asset.name}", *(group.label for group in result.groups),
-                                 result.status), ("warning",)))
+            files = [item for group in result.groups for item in group.files]
+            rows.append((asset, (checked, f"{asset.category}  ·  {asset.name}", *(group_cell(group) for group in result.groups),
+                                 status_cell(result), f"{len(files):,}", size_text(sum(item.size for item in files))),
+                         ("bad",) if result.status == "전송 불가" else ("warning",)))
         fill_rows(self.tree, rows, self.rows)
-        if not rows:
-            self.tree.insert("", "end", values=("누락 및 보류 어셋이 없습니다.", "", "", "", ""))
+        show_empty(self.tree, "" if rows else "비어 있거나 보류된 어셋이 없습니다.")
         if self.detail_panel.winfo_manager():
             self.draw_details()
 
@@ -1529,7 +1687,7 @@ class ComparisonDialog:
         ttk.Label(frame, text=f"{len(results)}개 어셋 · {total:,}개 파일 · 업로드 전 검사", style="Subtle.TLabel").pack(anchor="w", pady=(4, 8))
 
         statuses = tuple(comparison.Status)
-        columns = (("category", "구분", 70), ("name", "어셋명", 195), ("same", "동일", 68),
+        columns = (("category", "구분", 96), ("name", "어셋명", 170), ("same", "동일", 68),
                    ("missing", "목적지 없음", 100), ("source", "원본 최신", 95), ("target", "목적지 최신", 100),
                    ("different", "시각 동일·내용 다름", 142), ("blocked", "확인 보류", 90))
         box, self.assets = table(frame, columns, height=5)

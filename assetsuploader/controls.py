@@ -47,13 +47,13 @@ def install_controls(root, style):
     if hasattr(root, "checkbox_images"):
         return
     root.checkbox_images = {
-        ("☐", False): checkbox(root, "#0a141e", "#66788c", "empty", "#f5f8fc"),
-        ("☐", True): checkbox(root, "#1b3043", "#8db8d0", "empty", "#f5f8fc"),
-        ("☑", False): checkbox(root, "#d42a3e", "#d42a3e", "checked", "#ffffff"),
-        ("☑", True): checkbox(root, "#e43f51", "#f57280", "checked", "#ffffff"),
-        ("▣", False): checkbox(root, "#82434e", "#eb7180", "mixed", "#ffffff"),
-        ("▣", True): checkbox(root, "#a65360", "#f48c97", "mixed", "#ffffff"),
-        ("—", False): checkbox(root, "#101a26", "#3a4a5d", "empty", "#a9b8c7"),
+        ("☐", False): checkbox(root, "#101012", "#6a6a73", "empty", "#f1f1f3"),
+        ("☐", True): checkbox(root, "#232328", "#9a9aa3", "empty", "#f1f1f3"),
+        ("☑", False): checkbox(root, "#e5192b", "#e5192b", "checked", "#ffffff"),
+        ("☑", True): checkbox(root, "#f0283a", "#ff6b78", "checked", "#ffffff"),
+        ("▣", False): checkbox(root, "#7d2a33", "#d9606c", "mixed", "#ffffff"),
+        ("▣", True): checkbox(root, "#9a3a45", "#f08a94", "mixed", "#ffffff"),
+        ("—", False): checkbox(root, "#17171a", "#3a3a41", "empty", "#9b9ba4"),
     }
     root.control_images = []
 
@@ -67,7 +67,7 @@ def install_controls(root, style):
 
     arrow = "Assets.Combobox.downarrow"
     element(arrow, tuple(chevron(root, tint, background) for tint, background in (
-        ("#a9bacb", "#101e2b"), ("#d7efff", "#1d3043"), ("#81d5ed", "#22384e"), ("#6d8195", "#111b26"),
+        ("#a9a9b2", "#101012"), ("#e8e8ec", "#222226"), ("#ffffff", "#2a2a30"), ("#6d6d76", "#151517"),
     )), (8, 12, 8, 12), widget_hover=True)
     layout = style.layout("TCombobox")
     style.layout("TCombobox", [(arrow if name.endswith(".downarrow") else name, options) for name, options in layout])
@@ -75,7 +75,7 @@ def install_controls(root, style):
     for orientation, sticky in (("Vertical", "ns"), ("Horizontal", "ew")):
         name = f"Assets.{orientation}.Scrollbar.thumb"
         element(name, tuple(thumb(root, color, orientation == "Horizontal")
-                            for color in ("#425770", "#657f9a", "#8cb5d0", "#202e3e")), (4, 4, 4, 4))
+                            for color in ("#4a4a52", "#6a6a73", "#9a9aa3", "#26262b")), (4, 4, 4, 4))
         style.layout(f"{orientation}.TScrollbar", [
             (f"{orientation}.Scrollbar.trough", {"sticky": sticky, "children": [(name, {"sticky": "nswe"})]}),
         ])
