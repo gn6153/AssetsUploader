@@ -30,9 +30,13 @@ dist/
 
 배포 ZIP에는 위 `AssetsUploader` 폴더가 들어간다. 작업자에게는 ZIP을 전달한다. 실제 빌드 검증과 환경은 [시험 기록](TEST_GUIDE.md#미리보기-시험-기록)을 참조한다.
 
+## 사내용 빌드
+
+작업자에게 프로필 파일을 따로 전달하지 않으려면 `python -B tools/build_windows.py --internal-profile layout.local.json`으로 사내용 ZIP을 만든다. 프로필은 EXE 안이 아니라 EXE 옆에 `layout.local.json`으로 들어가고, 결과는 공개용과 같은 `dist`에 기록하므로 마지막에 만든 쪽이 남는다. 빌드 마지막 줄이 `INTERNAL`인지 `PUBLIC`인지 알려 준다. 프로필 형식을 먼저 검증하고, 압축을 푼 EXE의 `--check`가 `profile: local`을 출력해야 빌드가 끝난다. 옵션 없이 빌드하는 공개용은 `profile: demo`여야 하며 프로필이 섞이면 빌드가 실패한다. `dist`는 Git에서 제외한다. 공개용 EXE나 ZIP을 올리기 전에는 옵션 없이 다시 빌드해 `PUBLIC`임을 확인한다. 사내용 ZIP은 회사 폴더 규칙을 포함하므로 공개하지 않고 사내 채널로만 전달한다.
+
 ## 로컬 폴더 프로필
 
-공개 예시는 [레이아웃 예시](../layout.example.json)에 있다. `layout.local.json`은 소스 실행 시 저장소 루트에, 배포 ZIP을 풀어 실행할 때는 EXE 옆에 둔다. 개발 저장소의 `dist/AssetsUploader/`에서 EXE를 직접 실행하면 저장소 루트의 로컬 프로필도 읽을 수 있다. 여러 설치에서 공통으로 사용하려면 사용자별 앱 설정 폴더에 둔다. `--layout <파일>`로 실행할 때는 해당 파일이 우선한다. 빌드는 로컬 프로필을 ZIP 또는 EXE에 넣지 않는다.
+공개 예시는 [레이아웃 예시](../layout.example.json)에 있다. `layout.local.json`은 소스 실행 시 저장소 루트에, 배포 ZIP을 풀어 실행할 때는 EXE 옆에 둔다. 개발 저장소의 `dist/AssetsUploader/`에서 EXE를 직접 실행하면 저장소 루트의 로컬 프로필도 읽을 수 있다. 여러 설치에서 공통으로 사용하려면 사용자별 앱 설정 폴더에 둔다. `--layout <파일>`로 실행할 때는 해당 파일이 우선한다. 공개용 빌드는 로컬 프로필을 ZIP 또는 EXE에 넣지 않는다.
 
 ## 커밋과 푸시 전 점검
 

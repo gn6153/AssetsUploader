@@ -1,5 +1,6 @@
 """Build and validate the Windows EXE and distribution ZIP."""
 
+import argparse
 import hashlib
 import os
 from pathlib import Path
@@ -9,6 +10,9 @@ import sys
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 from zipfile import ZIP_DEFLATED, ZipFile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from assetsuploader.layout import LOCAL_LAYOUT, read_layout  # noqa: E402
 
 
 NAME = "AssetsUploader"
@@ -57,8 +61,15 @@ def publish_copy(source, target):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Build the Windows EXE and ZIP.")
+    parser.add_argument("--internal-profile", type=Path, metavar="FILE",
+                        help="internal build: place this layout profile next to the EXE (never publish the result)")
+    args = parser.parse_args()
     if os.name != "nt":
         raise SystemExit("Build this distribution with Windows Python.")
+    internal = args.internal_profile
+    if internal is not None:
+        read_layout(internal)  # reject an invalid profile before spending time on the build
     root = Path(__file__).resolve().parents[1]
     build_dir = root / "build" / "packaging"
     build_dir.mkdir(parents=True, exist_ok=True)
@@ -76,9 +87,14 @@ def main():
         exe_checksum = write_checksum(executable)
         manual = package / MANUAL
         shutil.copyfile(root / MANUAL, manual)
+        files = [executable, exe_checksum, manual]
+        if internal is not None:
+            profile = package / LOCAL_LAYOUT
+            shutil.copyfile(internal, profile)
+            files.append(profile)
         archive_path = work / f"{NAME}.zip"
         with ZipFile(archive_path, "w", compression=ZIP_DEFLATED) as archive:
-            for path in (executable, exe_checksum, manual):
+            for path in files:
                 archive.write(path, arcname=f"{NAME}/{path.name}")
         archive_checksum = write_checksum(archive_path)
 
@@ -88,16 +104,23 @@ def main():
         verified = extracted / NAME / executable.name
         if checksum(verified) != checksum(executable):
             raise RuntimeError("The extracted executable checksum does not match.")
-        subprocess.run([str(verified), "--check"], cwd=verified.parent, check=True, timeout=60)
+        # Run in a folder without the checkout so only the profile next to the EXE can be found.
+        checked = subprocess.run([str(verified), "--check"], cwd=verified.parent, check=True, timeout=60,
+                                 capture_output=True, text=True)
+        print(checked.stdout.strip())
+        if f"profile: {'local' if internal is not None else 'demo'}" not in checked.stdout:
+            raise RuntimeError("The packaged EXE did not load the expected layout profile.")
 
         dist = root / "dist"
         release = dist / NAME
         release.mkdir(parents=True, exist_ok=True)
-        for path in (executable, exe_checksum, manual):
+        for path in files:
             publish_copy(path, release / path.name)
         publish_copy(archive_path, dist / archive_path.name)
         publish_copy(archive_checksum, dist / archive_checksum.name)
     print(dist / f"{NAME}.zip")
+    print("INTERNAL build: contains the layout profile. Do not publish." if internal is not None
+          else "PUBLIC build: demo layout only.")
 
 
 if __name__ == "__main__":

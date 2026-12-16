@@ -6,7 +6,7 @@ import tkinter as tk
 from tkinter import messagebox
 
 from . import __version__
-from .layout import load_layout
+from .layout import DEMO_LAYOUT, load_layout
 from .settings import Settings, user_settings_path
 from .ui import App, enable_dpi_awareness
 
@@ -17,11 +17,14 @@ def check_runtime():
     window.withdraw()
     try:
         with TemporaryDirectory(prefix="AssetsUploader-check-") as location:
-            App(window, Settings(Path(location) / "settings.json"))
+            settings_path = Path(location) / "settings.json"
+            layout = load_layout(None, settings_path)
+            App(window, Settings(settings_path), layout=layout)
             window.update_idletasks()
     finally:
         window.destroy()
-    print(f"AssetsUploader {__version__} runtime check passed (Tcl/Tk {tk.TkVersion}).")
+    print(f"AssetsUploader {__version__} runtime check passed (Tcl/Tk {tk.TkVersion}, "
+          f"profile: {'demo' if layout == DEMO_LAYOUT else 'local'}).")
     return 0
 
 

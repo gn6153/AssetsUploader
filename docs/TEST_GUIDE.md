@@ -99,9 +99,11 @@
 | AU-01 | 프로필이 없으면 데모 구성으로 시작하는지, 프로필을 불러온 뒤 설정 폴더에서 다음 실행 때 찾는지 자동 시험했다. 형식이 잘못된 프로필은 거부하고 기존 프로필과 임시 파일 상태를 유지했다. 작업 루트가 프로젝트 폴더 자체인 경우와 한 단계 위인 경우를 구분했다. |
 | AU-02, AU-05 | 전부 비어 있는 어셋의 Rig·Sur 표시와 상태를 자동 시험했다. |
 
-자동 시험 26개 통과. 같은 날 `python -B tools/build_windows.py`로 `0.2.8-preview`를 빌드했다. ZIP을 별도 폴더에 풀어 EXE의 SHA-256과 `--check`를 확인했고, ZIP에는 EXE·해시·설치안내만 들어 있으며 로컬 프로필은 없었다. `dist` EXE를 탐색기와 같은 방식(`Start-Process`)으로 실행한 `--check`의 종료 코드는 0이었다. 배포 ZIP SHA-256은 `8ddc9c358b81bcf5417ec8b98131aac928a50d876edacea18ed8221cc643bea0`, EXE SHA-256은 `39c37f6a3991e11fd7f3ba4277c273abbd8974f0f3e0d88cd4aafd08f620aa55`다.
+자동 시험 26개 통과. 같은 날 `python -B tools/build_windows.py`로 `0.2.8-preview`를 빌드했다. ZIP을 별도 폴더에 풀어 EXE의 SHA-256과 `--check`를 확인했고, ZIP에는 EXE·해시·설치안내만 들어 있으며 로컬 프로필은 없었다. `dist` EXE를 탐색기와 같은 방식(`Start-Process`)으로 실행한 `--check`의 종료 코드는 0이었다. 배포 ZIP SHA-256은 `45f954e3ce6018a8560bc70d7fc5723c98fccec83918dcf7e2bbb8fbd5fcf074`, EXE SHA-256은 `99d75639a73a7880e21c07a084531a71c00c4f2630a8454832c2683686afed1e`다.
 
-다른 작업자 PC와 실제 업무 드라이브에서의 `프로필 불러오기` 화면 조작은 확인하지 못했다.
+사내용 빌드(`--internal-profile`)도 실행했다. ZIP에 프로필이 EXE 옆에 포함됐고, 압축을 푼 EXE의 `--check`가 `profile: local`을 출력했다. 같은 변경 뒤 공개용 빌드를 다시 실행해 ZIP에 프로필이 없고 `profile: demo`임을 확인했다. 형식이 잘못된 프로필은 빌드 전에 거부했다. 위 공개용 해시는 이 재빌드 결과다.
+
+다른 작업자 PC와 실제 업무 드라이브에서의 `프로필 불러오기` 화면 조작과 사내용 ZIP의 실사용은 확인하지 못했다.
 
 ## 미리보기 전체 검수
 
